@@ -1,0 +1,1 @@
+# Beemo-AI-chrome-base-id
