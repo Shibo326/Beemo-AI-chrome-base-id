@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-20261205-172000",
+  "started_at": "2026-12-05T17:20:00Z",
+  "finished_at": "2026-12-05T17:22:12Z",
+  "root": ".",
+  "tools_run": [
+    {
+      "tool": "gitleaks",
+      "version": "8.30.1",
+      "duration_ms": 8200,
+      "exit": 1
+    },
+    {
+      "tool": "npm-audit",
+      "version": "10.9.0",
+      "duration_ms": 6100,
+      "exit": 0
+    }
+  ],
+  "not_checked": [
+    {
+      "what": "static code rules (opengrep)",
+      "reason": "timed out after 120s and was killed; static rule findings are not reflected in this report"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f-001",
+      "run_id": "run-20261205-172000",
+      "tool": "gitleaks",
+      "rule_id": "generic-api-key",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "file": "testset/app-01-secrets/config.js",
+      "line": 4,
+      "message": "Hardcoded API key candidate in source",
+      "evidence": {
+        "excerpt": "const apiKey = \"FAKE-SYNTHETIC-KEY-0001\";",
+        "repro": "gitleaks dir testset/app-01-secrets --report-format json"
+      },
+      "status": "open"
+    }
+  ],
+  "summary": {
+    "critical": 1,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0
+  }
+}
