@@ -30,6 +30,10 @@ Backend direct dependencies for the npm-workspaces monorepo (packages/schemas, p
 | `typescript` | `7.0.2` | 2026-07-08 | Apache-2.0 | registry.npmjs.org/typescript |
 | `vitest` | `5.1.1` | 2026-11-18 | MIT | registry.npmjs.org/vitest |
 | `@types/node` | `26.6.6` | 2026-10-28 | MIT | registry.npmjs.org/@types/node |
+| `express` | `5.1.0` | 2025-03-31 | MIT | registry.npmjs.org/express |
+| `lodash` | `4.17.15` | 2019-07-19 | MIT | registry.npmjs.org/lodash |
+
+Note: `express@5.1.0` and `lodash@4.17.15` are root devDependencies used only by the B2 test-set boot test (testset apps declare the same pins). `lodash@4.17.15` is deliberately the old version carrying advisory GHSA-29mw-wpgm-hmrw; it exists only inside the test set, is never imported by backend package code, and is not shipped.
 
 Scanner tools (vendored binaries, not npm packages):
 
