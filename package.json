@@ -11,12 +11,13 @@
   "scripts": {
     "build": "npm run build -w packages/schemas && npm run build -w packages/core && npm run build -w packages/mcp-server",
     "test": "vitest run",
-    "fetch-tools": "node -e \"console.error('fetch-tools: placeholder, implemented in B3')\""
+    "fetch-tools": "npx tsx scripts/fetch-tools.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
     "express": "5.1.0",
     "lodash": "4.17.15",
+    "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vitest": "5.1.1"
   }

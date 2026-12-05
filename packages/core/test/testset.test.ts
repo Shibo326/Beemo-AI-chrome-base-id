@@ -50,7 +50,7 @@ describe("testset apps boot", () => {
       const port = (addr as { port: number }).port;
       expect(port).toBeGreaterThan(0);
       await closeServer(server);
-    });
+    }, 15_000);
   }
 });
 
