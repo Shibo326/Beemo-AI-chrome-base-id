@@ -96,10 +96,20 @@ async function sha256File(filePath: string): Promise<string> {
 }
 
 async function extractExe(zipPath: string, exeName: string, destPath: string, tmpDir: string): Promise<void> {
-  // Use the system tar (available on Windows 10+ and in the test environment)
-  await execFile("tar", ["-xf", zipPath, "-C", tmpDir, exeName]);
-  const extracted = path.join(tmpDir, exeName);
-  fs.copyFileSync(extracted, destPath);
+  // Extract ALL files from the zip into toolsBin (opengrep ships alongside DLLs)
+  const destDir = path.dirname(destPath);
+  await execFile("tar", ["-xf", zipPath, "-C", destDir]);
+  // If the exe ended up in a subdirectory, move it up (gitleaks zips are flat)
+  if (!fs.existsSync(destPath)) {
+    // Try extracting to tmpDir first, then copy
+    await execFile("tar", ["-xf", zipPath, "-C", tmpDir]);
+    const extracted = path.join(tmpDir, exeName);
+    if (fs.existsSync(extracted)) {
+      fs.copyFileSync(extracted, destPath);
+    } else {
+      throw new Error(`Could not find ${exeName} after extraction`);
+    }
+  }
 }
 
 // ── Main ───────────────────────────────────────────────────────────────────

@@ -7,3 +7,4 @@ export * from "./safety/path-jail.js";
 export * from "./scanners/gitleaks.js";
 export * from "./scanners/opengrep.js";
 export * from "./scanners/npm-audit.js";
+export * from "./scanners/ruleset.js";

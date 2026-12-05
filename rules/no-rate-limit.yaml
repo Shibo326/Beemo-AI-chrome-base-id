@@ -1,0 +1,24 @@
+rules:
+  - id: no-rate-limit-sensitive-endpoint
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >
+      Sensitive endpoint (login, auth, token, password reset) registered without
+      a rate-limiting middleware. Credential endpoints without rate limiting are
+      vulnerable to brute-force attacks. Apply a rate limiter (e.g., express-rate-limit)
+      as middleware before the handler.
+    metadata:
+      category: rate_limit
+      confidence: medium
+      false_positives:
+        - Rate limiting applied at a reverse-proxy or API gateway layer.
+        - Internal-only endpoints that are not publicly reachable.
+        - Non-credential POST endpoints whose path matches login/auth patterns.
+    patterns:
+      - pattern-either:
+          - pattern: $ROUTER.post($PATH, function($REQ, $RES) { ... })
+          - pattern: $ROUTER.post($PATH, ($REQ, $RES) => { ... })
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: >-
+            ".*(login|signin|sign-in|logout|sign-out|password|reset|token|oauth|authenticate|auth|register|signup|sign-up).*"
