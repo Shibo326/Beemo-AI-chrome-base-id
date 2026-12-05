@@ -16,11 +16,11 @@ export function buildSummary(findings: Finding[]): {
   low: number;
   info: number;
 } {
-  const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+  const counts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const f of findings) {
     counts[f.severity]++;
   }
-  return counts;
+  return counts as { critical: number; high: number; medium: number; low: number; info: number };
 }
 
 /**

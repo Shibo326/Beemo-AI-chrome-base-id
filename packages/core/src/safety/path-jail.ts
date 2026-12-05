@@ -8,11 +8,11 @@ import path from "node:path";
  * resolves outside the root.
  */
 export function resolvePath(root: string, p: string): string {
-  if (path.isAbsolute(p)) {
-    throw new Error(`path-jail: absolute path rejected: ${p}`);
-  }
   if (/^[a-zA-Z]:/.test(p)) {
     throw new Error(`path-jail: drive letter rejected: ${p}`);
+  }
+  if (path.isAbsolute(p)) {
+    throw new Error(`path-jail: absolute path rejected: ${p}`);
   }
   const segments = p.split(/[\\/]/);
   if (segments.includes("..")) {

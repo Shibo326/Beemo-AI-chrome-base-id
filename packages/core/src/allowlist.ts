@@ -84,19 +84,19 @@ function assertOpengrepArgs(args: readonly string[]): void {
 }
 
 function assertNpmArgs(args: readonly string[]): void {
+  // Reject forbidden subcommands first (before the first-arg check)
+  const forbidden = ["install", "publish", "run", "exec", "ci", "update"];
+  for (const f of forbidden) {
+    if (args.includes(f)) {
+      throw new Error(`allowlist: npm args contain forbidden subcommand: ${f}`);
+    }
+  }
   // Required shape: audit --json
   if (args[0] !== "audit") {
     throw new Error(`allowlist: npm first arg must be "audit", got: ${args[0]}`);
   }
   if (!args.includes("--json")) {
     throw new Error(`allowlist: npm args missing --json`);
-  }
-  // No other subcommands
-  const forbidden = ["install", "publish", "run", "exec", "ci", "update"];
-  for (const f of forbidden) {
-    if (args.includes(f)) {
-      throw new Error(`allowlist: npm args contain forbidden subcommand: ${f}`);
-    }
   }
 }
 
