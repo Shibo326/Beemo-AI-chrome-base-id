@@ -1,0 +1,16 @@
+{
+  "id": "FEAT-010",
+  "type": "feat",
+  "description": "B10 dogfood on 3 real team projects (contract build step B10). PENDING-HUMAN: requires the user to name the 3 projects and explicitly approve scanning them. NEVER scan outside this repo until the user unblocks it. This feature is intentionally NOT in task.json feature_order; the workflow loop skips it.",
+  "status": "blocked",
+  "steps": [],
+  "acceptance_criteria": [
+    "Only after human unblock: at least 3 real findings across the 3 projects or an honest note that none were found, with no secret leaked in any test"
+  ],
+  "verification": [],
+  "blocked_reason": {
+    "retryable": true,
+    "detail": "PENDING-HUMAN: user must supply and approve the 3 real team projects to scan. Until then no scan may target anything outside this repository. When unblocked, author a new FEAT for this step; do not run it from this placeholder."
+  },
+  "findings": ""
+}

@@ -1,0 +1,20 @@
+{
+  "id": "FEAT-011",
+  "type": "docs",
+  "description": "B11-style frontend handoff notes (contract build step B11, backend part; requires FEAT-002 fixtures and FEAT-009 results). Write docs/handoff-frontend.md so the frontend builder can consume the schema, fixtures, and reports. Never touch apps/web.",
+  "status": "pending",
+  "steps": [
+    "git checkout master; git checkout -b feature/b11-handoff",
+    "docs/handoff-frontend.md covering: the report schema entry point (packages/schemas/src/index.ts, SCHEMA_VERSION 1.0.0); the 8 fixture files in packages/schemas/fixtures/ and what each demonstrates (including that report.no-findings.json must never render as safe); the demo event schema from contract section 3; how to start the MCP server (node packages/mcp-server/dist/index.js) and its 6 tools; where live reports land (.crew/reports/<run_id>/report.json + report.md, Checked and Not checked before findings); the forbidden-wording list; pending items (live in-IDE checks, B10 real-project run, LICENSE UNDECIDED).",
+    "Verify every path referenced in the doc exists on disk; fix any that do not.",
+    "Commit 'docs: add frontend handoff notes', merge: git checkout master; git merge --no-ff feature/b11-handoff -m \"merge: B11 frontend handoff\"."
+  ],
+  "acceptance_criteria": [
+    "docs/handoff-frontend.md exists and every referenced path exists in the repo",
+    "apps/web was not touched",
+    "npm test still green"
+  ],
+  "verification": ["npm test", "manual: confirm each path in the doc resolves (recorded in findings)"],
+  "blocked_reason": null,
+  "findings": ""
+}

@@ -1,0 +1,23 @@
+{
+  "id": "FEAT-005",
+  "type": "feat",
+  "description": "B4 our own scanner rules (contract build step B4; requires FEAT-003 testset and FEAT-004 opengrep runner). Opengrep YAML rules in rules/ for: no-auth route handlers, no rate limiting on login/sensitive endpoints, hardcoded credentials in config. Express and Next.js patterns first; confidence medium; false positives documented.",
+  "status": "pending",
+  "steps": [
+    "git checkout master; git checkout -b feature/b4-rules",
+    "rules/no-auth-route.yaml: detect Express route registrations (app.get/post/put/delete/use on sensitive paths like /admin, /users, /api) without an auth middleware argument, and Next.js API handlers (pages/api/**, app/api/**) with no auth check in the handler. metadata: confidence medium, notes documenting expected false positives (e.g., public-by-design routes, auth applied by a parent router).",
+    "rules/no-rate-limit.yaml: detect login/sensitive endpoints (POST /login, /signin, /token, /api/auth) without a rate-limiting middleware. Same confidence-medium + false-positive notes.",
+    "rules/hardcoded-credentials.yaml: detect literal credentials in config files (password:, apiKey:, secret: with a string literal). Same confidence-medium + false-positive notes.",
+    "packages/core/src/scanners/ruleset.ts: ruleset selector api|security mapping to the rule files, used by the opengrep runner's --config value.",
+    "packages/core/test/rules.test.ts (integration, requires vendored opengrep): scan the testset with our rules only; app-02 no-auth holes and app-03 rate-limit hole are caught (compare to answer-key.json); app-05 yields zero findings; every finding has file, line, rule id, confidence medium.",
+    "Commit 'feat: add own scanner rules for auth, rate limit, credentials', merge: git checkout master; git merge --no-ff feature/b4-rules -m \"merge: B4 own scanner rules\"."
+  ],
+  "acceptance_criteria": [
+    "Our rules catch the app-02 and app-03 holes listed in answer-key.json and produce zero findings on app-05",
+    "Every rule carries confidence medium and documented false positives in metadata",
+    "npm test passes including the rules integration test (with tools/ populated)"
+  ],
+  "verification": ["npm run build", "npm test"],
+  "blocked_reason": null,
+  "findings": ""
+}

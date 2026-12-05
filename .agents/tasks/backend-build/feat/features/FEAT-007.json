@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-007",
+  "type": "feat",
+  "description": "B7 super-bot + report writer (contract build step B7; requires FEAT-006). The super-bot agent that routes to security and api, and the core run orchestration + report writer producing validated report.json and report.md with Checked and Not checked before findings.",
+  "status": "pending",
+  "steps": [
+    "git checkout master; git checkout -b feature/b7-superbot",
+    ".kiro/agents/super-bot.json: same verified shape as the other crew agents EXCEPT the subagent capability is allowed (it must route to the security and api agents); fs_write and shell stay denied. tools [\"@crew-tools\"] plus the Kiro subagent dispatch selector; excludedTools [\"@builtin\"] minus any selector needed for subagent dispatch (Kiro: the stricter parent policy wins; if the IDE cannot both disable built-ins and dispatch subagents, prefer dispatch and record the deviation in docs/decisions.md — agents still get no fs_write/shell via permissions deny).",
+    ".kiro/agents/prompts/super-bot.md: orchestration flow (call run_all, split findings by category to security and api agents, merge their prioritization), fail-closed (not checked is never clean), honest wording, cite finding ids, single report per run.",
+    "packages/core/src/run.ts: run orchestration — run all scanners over the jailed root, normalize findings, compute summary from findings, collect NotChecked, produce a Report object.",
+    "packages/core/src/report/writer.ts: validate the Report against packages/schemas; if validation fails, do NOT write the report — surface the error (fail closed). On success write .crew/reports/<run_id>/report.json and report.md.",
+    "packages/core/src/report/markdown.ts: report.md with a Checked section (tools_run) and a Not checked section BEFORE the findings list; zero findings renders as 'No findings from the checks run' followed by what was checked and not checked; never any forbidden wording.",
+    "get_report and list_not_checked in the MCP server read from .crew/reports/ (wire in this step if not already).",
+    "packages/core/test/report.test.ts: a run against testset/app-01..03 produces a valid report.json (schema passes, summary matches), the markdown ordering is correct, and the planted key value appears in neither file.",
+    "Commit 'feat: add super-bot agent and report writer', merge: git checkout master; git merge --no-ff feature/b7-superbot -m \"merge: B7 super-bot and report writer\"."
+  ],
+  "acceptance_criteria": [
+    "One report per run in .crew/reports/<run_id>/ with report.json passing schema validation and report.md listing Checked and Not checked before findings",
+    "A report that fails schema validation is never written",
+    "Zero-finding output uses the honest 'No findings from the checks run' wording with checked/not-checked lists",
+    "The planted key value appears in no report file"
+  ],
+  "verification": ["npm run build", "npm test -- packages/core"],
+  "blocked_reason": null,
+  "findings": ""
+}

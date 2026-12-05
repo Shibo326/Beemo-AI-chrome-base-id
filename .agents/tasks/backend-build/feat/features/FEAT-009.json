@@ -1,0 +1,22 @@
+{
+  "id": "FEAT-009",
+  "type": "feat",
+  "description": "B9 metrics scripts + results.md (contract build step B9; requires FEAT-005, FEAT-007, FEAT-008). validate-reports.ts, run-testset.ts comparing Gitleaks alone vs our rules alone vs full crew, and docs/results.md.",
+  "status": "pending",
+  "steps": [
+    "git checkout master; git checkout -b feature/b9-metrics",
+    "scripts/validate-reports.ts: for every .crew/reports/*/report.json — validate against packages/schemas (import the built schema), verify summary counts, and scan the sibling report.md for the forbidden words (secure, safe, protected, no vulnerabilities, all clear, passed security — case-insensitive, whole-word); any hit or invalid report exits 1 with a clear message.",
+    "scripts/run-testset.ts: for each of the 5 testset apps run three configurations: (1) gitleaks alone, (2) our opengrep rules alone, (3) full crew (all scanners). Compare findings to testset/answer-key.json per app: true positives, false positives, false negatives; record wall-clock run time per configuration. Token counts are agent-side — record 'not measured (headless runs)' in the output. Write docs/results.md with a per-app and totals table, honest wording, and the run date.",
+    "Requires vendored tools (node scripts/fetch-tools.ts) — document that in results.md.",
+    "Commit 'feat: add report validation and testset metrics scripts', merge: git checkout master; git merge --no-ff feature/b9-metrics -m \"merge: B9 metrics and results\".",
+    "Run: node scripts/run-testset.ts && node scripts/validate-reports.ts — both must exit 0 and docs/results.md must contain the three-configuration comparison; commit the generated docs/results.md ('docs: record testset results')."
+  ],
+  "acceptance_criteria": [
+    "node scripts/run-testset.ts exits 0 and docs/results.md contains TP/FP/FN and run time for gitleaks-alone, rules-alone, and full crew",
+    "node scripts/validate-reports.ts exits 0 on the generated reports and fails (exit 1) on a report containing forbidden wording (negative test in the script's unit test or a manual check recorded in findings)",
+    "No forbidden wording appears in docs/results.md"
+  ],
+  "verification": ["npm run build", "node scripts/fetch-tools.ts", "node scripts/run-testset.ts", "node scripts/validate-reports.ts", "npm test"],
+  "blocked_reason": null,
+  "findings": ""
+}

@@ -1,6 +1,6 @@
-# BEEMO Project Steering
+# Beemo Crew Project Steering
 
-BEEMO is a Kiro plugin: a crew of read-only security and quality sub-agents for AI-orchestrated development. Working name unresolved; "BEEMO AI IDE" is rejected (not an IDE, name collisions exist).
+Beemo Crew is a Kiro plugin: a crew of read-only security and quality sub-agents for AI-orchestrated development. Name confirmed 2026-12-05 (GitHub repo/user/npm clear; domain and IPOPHL trademark check pending).
 
 Authoritative docs, in order of authority:
 1. `docs/contract-phase1.md` — the binding Phase 1 contract (schemas, layout, safety layer, MCP server, agents, test set, build steps B1-B11).

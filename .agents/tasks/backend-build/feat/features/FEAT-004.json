@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "B3 scanner layer + Gitleaks redaction (contract build step B3; requires FEAT-002 and FEAT-003). Root jail, execFile-only runners for gitleaks/opengrep/npm audit with exit-code mapping, gitleaks field stripping, normalization to Finding, fail-closed NotChecked, and a fetch-tools script vendoring the pinned binaries.",
+  "status": "pending",
+  "steps": [
+    "git checkout master; git checkout -b feature/b3-scanners",
+    "packages/core/src/safety/path-jail.ts: resolvePath(root, p) — reject absolute paths, drive letters, '..' segments, and symlink escapes (realpath check); isSkipped(path) — node_modules, .git, files > 1 MB. Unit tests for each rejection.",
+    "packages/core/src/allowlist.ts: binary + argument-shape allowlist. Only three commands allowed: gitleaks (dir <path> --report-format json --report-path <tmp> --redact --exit-code 1 [--baseline-path <p>]), opengrep (scan --config <rules/*.yaml> --json --timeout 90 <path>), npm (audit --json). Anything else throws before execFile.",
+    "packages/core/src/scanners/gitleaks.ts: execFile (never a shell string), 120 s timeout, temp report path; exit 1 = success with findings, exit 0 = success clean, any other exit or stderr failure = NotChecked (fail closed). Parse JSON, DELETE Secret, Match, Author, Email, Message, Date, Commit; check SymlinkFile against the jail; evidence excerpt re-read from the (redacted) source line at StartLine, never from Match. Normalize to the packages/schemas Finding.",
+    "packages/core/src/scanners/opengrep.ts: execFile 'opengrep scan --config <local rules yaml> --json --timeout 90 <path>'; never --config auto or any registry value. Map results to Finding; failures -> NotChecked.",
+    "packages/core/src/scanners/npm-audit.ts: run npm audit --json against the target app's package.json (cwd = app dir, execFile npm with fixed args); map advisories to Finding (category dependency); npm absence or failure -> NotChecked.",
+    "packages/core/src/normalize.ts: shared normalization + summary counting (summary counts computed from findings, never accepted from a scanner).",
+    "scripts/fetch-tools.ts: download gitleaks v8.30.1 windows_x64 and Opengrep v2.0.0 from their official GitHub releases, verify checksums (recorded in the script), extract into tools/ (add 'tools/' to .gitignore). This download is the only network use beyond package installs.",
+    "packages/core/test: unit tests using stub commands (tiny node scripts emitting canned scanner JSON, registered as the command path) covering: exit-code mapping, gitleaks field stripping, redaction of the excerpt, jail rejections, allowlist rejection of an unknown binary/flag, NotChecked on timeout. Integration test (skipped unless tools/ populated): real gitleaks on testset/app-01-secrets returns exactly the planted-key finding and the key value appears nowhere in the output object.",
+    "Commit 'feat: add scanner layer with redaction and root jail', merge: git checkout master; git merge --no-ff feature/b3-scanners -m \"merge: B3 scanner layer and redaction\"."
+  ],
+  "acceptance_criteria": [
+    "npm run build && npm test: all scanner unit tests pass without the binaries; with tools/ populated the gitleaks integration test passes on app-01",
+    "The planted key value appears nowhere in any scanner output; gitleaks Secret/Match/Author/Email/Message/Date/Commit fields are deleted before normalization",
+    "Every scanner failure produces a NotChecked entry, never an empty findings list"
+  ],
+  "verification": ["npm run build", "npm test", "node scripts/fetch-tools.ts", "npm test (integration test now runs)"],
+  "blocked_reason": null,
+  "findings": ""
+}

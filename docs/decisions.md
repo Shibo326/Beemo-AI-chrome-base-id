@@ -11,3 +11,6 @@
 2026-12-05 B1: CLI vs IDE: IDE-first; the three crew agent files ship with no `hooks` field at all (agent-file hooks are CLI V3 only per kiro.dev configuration-reference; if a hook is ever needed it goes in a standalone .kiro/hooks/*.json which runs on IDE, CLI, and Web) — .agents/tasks/backend-build/verify.md section 3.
 2026-12-05 B1: Working name "BEEMO Crew" is provisional, not final.
 2026-12-05 B1: LICENSE stays UNDECIDED; see docs/license-table.md. No license choice made in B1.
+2026-12-05 F2: Ignore the temporary .f2-chrome-profile and .f2-preview.png browser-inspection artifacts because the command policy rejected deleting them.
+2026-12-05 F2: Override transitive `postcss` to 8.5.32 (MIT, published 2026-10-26) and `source-map-js` to 1.2.4 (BSD-3-Clause, published 2026-11-19) so the frontend lockfile excludes releases inside the 14-day window.
+2026-12-05 NAME: "Beemo Crew" confirmed by the owner as the product name (supersedes the B1 provisional line). Checks run 2026-12-05: GitHub repo search "beemo-crew" = 0 repos; GitHub user/org "beemo-crew" = free; npm "beemo-crew" = free. Domain check pending; IPOPHL trademark search pending.

@@ -1,6 +1,8 @@
 # Dependency License Table
 
-Frontend direct dependencies for `apps/web`:| Package | Pinned version | License | Role |
+Frontend direct dependencies for `apps/web`:
+
+| Package | Pinned version | License | Role |
 | --- | ---: | --- | --- |
 | `react` | `19.3.1` | MIT | UI runtime |
 | `react-dom` | `19.3.1` | MIT | Browser renderer |
@@ -9,6 +11,13 @@ Frontend direct dependencies for `apps/web`:| Package | Pinned version | License
 | `typescript` | `7.0.2` | Apache-2.0 | Type checking |
 | `@types/react` | `19.3.0` | MIT | React type definitions |
 | `@types/react-dom` | `19.3.0` | MIT | React DOM type definitions |
+
+Frontend transitive build dependency overrides for `apps/web`:
+
+| Package | Pinned version | Published | License | Role |
+| --- | ---: | --- | --- | --- |
+| `postcss` | `8.5.32` | 2026-10-26 | MIT | CSS transformation dependency |
+| `source-map-js` | `1.2.4` | 2026-11-19 | BSD-3-Clause | Source map dependency used by PostCSS |
 
 Version and license metadata was checked against the package registry before installation. Transitive dependency licenses are recorded in the generated lockfile review.
 
