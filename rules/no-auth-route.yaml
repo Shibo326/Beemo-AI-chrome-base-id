@@ -1,0 +1,33 @@
+rules:
+  - id: no-auth-route-handler
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >
+      Route handler registered without an authentication middleware. Sensitive
+      routes should require auth before reaching the handler. Review whether
+      auth is applied by a parent router; if so, suppress this finding.
+    metadata:
+      category: auth
+      confidence: medium
+      false_positives:
+        - Public-by-design routes (health, status, public API).
+        - Auth applied upstream by a parent router or middleware stack.
+        - Next.js pages/api routes protected by a wrapper HOF not visible at registration.
+    patterns:
+      - pattern-either:
+          # Express router: router.get/post/put/delete/patch/all(path, handler)
+          # Matches when only ONE argument follows the path — no middleware in between.
+          - pattern: $ROUTER.get($PATH, function($REQ, $RES) { ... })
+          - pattern: $ROUTER.get($PATH, ($REQ, $RES) => { ... })
+          - pattern: $ROUTER.post($PATH, function($REQ, $RES) { ... })
+          - pattern: $ROUTER.post($PATH, ($REQ, $RES) => { ... })
+          - pattern: $ROUTER.put($PATH, function($REQ, $RES) { ... })
+          - pattern: $ROUTER.put($PATH, ($REQ, $RES) => { ... })
+          - pattern: $ROUTER.delete($PATH, function($REQ, $RES) { ... })
+          - pattern: $ROUTER.delete($PATH, ($REQ, $RES) => { ... })
+          - pattern: $ROUTER.patch($PATH, function($REQ, $RES) { ... })
+          - pattern: $ROUTER.patch($PATH, ($REQ, $RES) => { ... })
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: >-
+            ".*(admin|user|users|settings|config|api|dashboard|manage|internal|private|secret|token|auth|account|profile|password|credential).*"
