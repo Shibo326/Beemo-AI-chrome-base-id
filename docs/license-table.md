@@ -1,0 +1,32 @@
+# Dependency License Table
+
+Frontend direct dependencies for `apps/web`:| Package | Pinned version | License | Role |
+| --- | ---: | --- | --- |
+| `react` | `19.3.1` | MIT | UI runtime |
+| `react-dom` | `19.3.1` | MIT | Browser renderer |
+| `vite` | `8.3.8` | MIT | Dev server and static build |
+| `@vitejs/plugin-react` | `6.3.0` | MIT | React Fast Refresh and JSX integration |
+| `typescript` | `7.0.2` | Apache-2.0 | Type checking |
+| `@types/react` | `19.3.0` | MIT | React type definitions |
+| `@types/react-dom` | `19.3.0` | MIT | React DOM type definitions |
+
+Version and license metadata was checked against the package registry before installation. Transitive dependency licenses are recorded in the generated lockfile review.
+
+Backend direct dependencies for the npm-workspaces monorepo (packages/schemas, packages/core, packages/mcp-server, root dev tooling). All publish dates and licenses verified live against registry.npmjs.org on 2026-12-05; every pin is published >14 days before that date:
+
+| Package | Pinned version | Published | License | Source |
+| --- | ---: | --- | --- | --- |
+| `zod` | `4.6.7` | 2026-10-12 | MIT | registry.npmjs.org/zod |
+| `@modelcontextprotocol/server` | `2.4.0` | 2026-10-23 | Apache-2.0 | registry.npmjs.org/@modelcontextprotocol/server |
+| `typescript` | `7.0.2` | 2026-07-08 | Apache-2.0 | registry.npmjs.org/typescript |
+| `vitest` | `5.1.1` | 2026-11-18 | MIT | registry.npmjs.org/vitest |
+| `@types/node` | `26.6.6` | 2026-10-28 | MIT | registry.npmjs.org/@types/node |
+
+Scanner tools (vendored binaries, not npm packages):
+
+| Tool | Pinned version | License | Source |
+| --- | ---: | --- | --- |
+| gitleaks | `8.30.1` | MIT | api.github.com/repos/gitleaks/gitleaks/license (spdx_id: MIT) |
+| opengrep | `2.0.0` | LGPL-2.1 | github.com/opengrep/opengrep/blob/main/LICENSE |
+
+Dev-only CLI tool (not installed, run via npx on demand): `@modelcontextprotocol/inspector@2.16.0` (published 2026-11-18), license "SEE LICENSE IN LICENSE" — MIT transitioning to Apache-2.0 per the package's LICENSE file (unpkg.com/@modelcontextprotocol/inspector@2.16.0/LICENSE). Source: registry.npmjs.org/@modelcontextprotocol/inspector.
