@@ -44,3 +44,4 @@
 
 2026-12-06 Phase 2 decisions: budget_mode=auto (free tier first, escalate to pro); npm publish=yes (Phase 2C D4); API keys=none yet, all providers built with mocks first, real keys slot in via .env; Phase 2A starts with R1+R2 in parallel.
 2026-12-06 R2 complete: 5 providers mock-first, Node fetch, keys env-only
+2026-12-06 LICENSE: MIT chosen by owner. LICENSE file updated from UNDECIDED placeholder. docs/license-table.md updated to reflect MIT for the project itself.
