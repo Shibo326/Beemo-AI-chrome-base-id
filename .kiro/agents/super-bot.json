@@ -1,0 +1,29 @@
+{
+  "name": "super-bot",
+  "description": "Orchestrates the read-only security crew: calls run_all, routes findings to security and api agents, writes the honest report",
+  "prompt": "file://./prompts/super-bot.md",
+  "tools": ["@crew-tools"],
+  "excludedTools": ["@builtin"],
+  "includeMcpJson": false,
+  "includePowers": false,
+  "mcpServers": {
+    "crew-tools": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"],
+      "env": {
+        "CREW_ROOT": "$CREW_ROOT",
+        "GITLEAKS_BIN": "$GITLEAKS_BIN",
+        "OPENGREP_BIN": "$OPENGREP_BIN"
+      },
+      "timeout": 60000,
+      "requestTimeout": 130000
+    }
+  },
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "effect": "deny" },
+      { "capability": "shell", "effect": "deny" }
+    ]
+  },
+  "model": "claude-sonnet-4.6"
+}

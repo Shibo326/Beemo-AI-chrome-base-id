@@ -5,6 +5,7 @@ import type { Finding, NotChecked, ToolRun } from "@beemo/schemas";
 import { validateCommand } from "../allowlist.js";
 import { resolvePath } from "../safety/path-jail.js";
 import { findingId } from "../normalize.js";
+import { Redactor } from "../redactor.js";
 
 const execFile = promisify(execFileCb);
 
@@ -206,8 +207,10 @@ export async function runOpengrep(params: {
 
     const extra = result.extra ?? {};
     const message = (extra.message ?? checkId).slice(0, 300);
-    // Excerpt from extra.lines (already in the scan output, no raw secret exposure for code rules)
-    const excerpt = (extra.lines ?? "").replace(/\n/g, " ").slice(0, 200);
+    // Redact the excerpt from extra.lines before it leaves the scanner
+    const redactor = new Redactor([]);
+    const rawExcerpt = (extra.lines ?? "").replace(/\n/g, " ").slice(0, 200);
+    const excerpt = redactor.redact(rawExcerpt).slice(0, 200);
     const repro = `opengrep scan --config ${path.relative(normalRoot, rulesPath).replace(/\\/g, "/")} --json --timeout 90 ${path.relative(normalRoot, scanPath).replace(/\\/g, "/") || "."}`.slice(0, 300);
 
     // Rule id is typically "path/to/rulefile.ruleId" — use the last segment as rule_id
