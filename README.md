@@ -1,79 +1,76 @@
-<<<<<<< HEAD
-# Beemo Crew
+# Beemo Crew — Read-only security crew for AI-built projects
 
-A Kiro plugin — a crew of read-only security and quality sub-agents for AI-orchestrated development.
+Beemo Crew is a Kiro plugin that watches your project while you build with AI. It runs deterministic scanners (Gitleaks, Opengrep, npm audit), then routes findings through AI sub-agents that explain and prioritize them in plain language. The crew never edits your files, never sends data off your machine, and reports honestly: if a check could not run it says so, and an empty list never means "clear".
 
-## What it does
+**Core principles**
 
-Beemo Crew watches your project while you build it. It runs deterministic scanners (Gitleaks, Semgrep/Opengrep, dependency audit), explains findings through AI sub-agents, and reports back — without ever editing your files.
+- Read-only. The crew reports; it never touches your files.
+- Fail closed. Unknown does not mean clear — every unchecked area is listed.
+- Evidence on every finding: file, line, tool, rule, repro command.
+- Honest wording. No findings? The report says "No findings from the checks run" and lists what was and was not checked.
 
-**Core principles:**
-- Read-only. The crew reports, never edits user files.
-- Fail closed: unchecked never means safe.
-- Evidence on every finding (file, line, tool, rule).
-- Honest wording: never "secure/safe/passed" — only "No findings from the checks run" plus what was and was not checked.
-- Local first in Phase 1. Nothing leaves the machine.
+---
 
-## Agents (Phase 1)
-
-| Agent | Role |
-|---|---|
-| `super-bot` | Master router — classifies every prompt, routes to the right sub-agent |
-| `security` | Runs secret and credential scans, reports findings with evidence |
-| `api` | Checks for missing authentication and rate limiting on API routes |
-
-## Project structure
-
-```
-packages/
-  core/          # Shared schemas, runner, report types, scanner wiring
-  router/        # Phase 2 LLM router — classifies prompts, dispatches to providers
-apps/
-  web/           # Static report viewer and scripted demo (frontend)
-docs/
-  contract-phase1.md   # Binding Phase 1 contract
-  build-playbook.md    # Step order 0–18 with done conditions
-  master-plan.md       # Vision, crew roster, roadmap
-  decisions.md         # Build decision log
-.kiro/
-  agents/        # Agent definitions
-  steering/      # Steering rules
-```
-
-## Build status
-
-| Step | Branch | Status |
-|---|---|---|
-| B1 — Repo skeleton | `feature/b1-skeleton` | ✅ Done |
-| B2 — Known-hole test set | `feature/b2-testset` | ✅ Done |
-| B3 — Scanner layer | `feature/b3-scanners` | ✅ Done |
-| B4 — Custom rules | `feature/b4-rules` | ✅ Done |
-| B5/B6 — MCP server + agents | `feature/b5-b6-agents` | ✅ Done |
-| B7 — Super-bot | `feature/b7-superbot` | ✅ Done |
-| B8 — Safety layer | `feature/b8-safety-layer` | ✅ Done |
-| B9 — Metrics + scripts | `feature/b9-metrics` | ✅ Done |
-| B11 — Frontend handoff | `feature/b11-handoff` | ✅ Done |
-| C0 — Shared schemas | `feature/c0-schemas` | ✅ Done |
-| R1 — LLM classifier | `feature/r1-classifier` | ✅ Done |
-| R2 — Provider wrappers | `feature/r2-providers` | ✅ Done |
-
-## Phase 2
-
-LLM router (`packages/router`) with provider wrappers for OpenAI, Anthropic, Google, Groq, and Mistral. Classifier routes prompts to the best provider per task type.
-
-## Setup
+## Quick start
 
 ```bash
+# 1. Clone the repo
+git clone https://github.com/Shibo326/Beemo-AI-chrome-base-id.git
+cd Beemo-AI-chrome-base-id
+
+# 2. Install dependencies
 npm install
-npm run build
-npm test
+
+# 3. Download scanner binaries (gitleaks + opengrep → tools/bin/)
+npm run fetch-tools
+
+# 4. Copy the env template (add API keys in Phase 2)
+cp .env.example .env
+
+# 5. Start the MCP server
+npx tsx packages/mcp-server/src/index.ts
 ```
 
-## Authoritative docs
+Then open Kiro, activate `@super-bot`, and say **"scan this project"**.
 
-1. `docs/contract-phase1.md` — binding Phase 1 contract
-2. `docs/build-playbook.md` — step order with done conditions
-3. `docs/master-plan.md` — vision and full roadmap
-=======
-# Beemo-AI-chrome-base-id
->>>>>>> origin/main
+---
+
+## What it checks
+
+| Category | Tool | Finds |
+|----------|------|-------|
+| Secrets | Gitleaks v8.30.1 | Hardcoded API keys, tokens, private key blocks |
+| Auth | Opengrep + our rules | Express routes with no auth middleware |
+| Rate limiting | Opengrep + our rules | Login/auth endpoints missing rate limiting |
+| Config credentials | Opengrep + our rules | Hardcoded credentials in config files |
+| Dependencies | npm audit | Published advisories in your dependency tree |
+
+---
+
+## Agents
+
+| Agent | Role |
+|-------|------|
+| `@super-bot` | Orchestrator — routes your prompt to the right specialist, assembles the final report |
+| `@security` | Runs secret and credential checks, reports findings with evidence excerpts |
+| `@api` | Checks for missing authentication and rate limiting on API routes |
+
+---
+
+## Phase 2 coming: LLM router
+
+Phase 2A adds `packages/router` — an auto-router that classifies every AI task (code review, summarize, reasoning, fast scan) and dispatches it to the best available model across Claude, GPT, Gemini, Groq, and Mistral. It maximizes your free tier usage and falls back gracefully when a quota runs out. No hardcoded model names anywhere.
+
+---
+
+## Contributing
+
+Pull requests welcome. Follow the step-by-step build process in `docs/build-playbook.md`. Every change goes through: Spec → Build → Verify → Review → Log (append to `docs/decisions.md`).
+
+Please read `docs/contract-phase1.md` before touching the shared schema.
+
+---
+
+## License
+
+MIT — Copyright (c) 2026 Rhenmart Dela Cruz (Shibo326). See [LICENSE](./LICENSE).

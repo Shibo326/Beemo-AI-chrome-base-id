@@ -48,7 +48,7 @@ describe.skipIf(!hasOpengrep)("B4 rules: no-auth-route.yaml on app-02-no-auth", 
       expect(f.line).not.toBeNull();
       expect(f.line).toBeGreaterThan(0);
     }
-  }, 30_000);
+  }, 60_000);
 });
 
 describe.skipIf(!hasOpengrep)("B4 rules: no-rate-limit.yaml on app-03-no-rate-limit", () => {

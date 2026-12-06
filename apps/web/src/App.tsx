@@ -1,11 +1,17 @@
 import {
   Component,
+  lazy,
   Suspense,
+  useCallback,
   useEffect,
   useState,
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { agentStateLabels, idleAgentStates, type AgentStateMap } from './crew-types';
+
+const DemoReplay = lazy(() => import('./DemoReplay').then(({ DemoReplay }) => ({ default: DemoReplay })));
+const ReportViewer = lazy(() => import('./ReportViewer').then(({ ReportViewer }) => ({ default: ReportViewer })));
 
 type RoutePath = '/' | '/viewer' | '/demo' | '/crew' | '/install';
 type Theme = 'light' | 'dark';
@@ -14,7 +20,7 @@ type AgentRole = 'super-bot' | 'security' | 'api';
 const navigation: { path: RoutePath; label: string; number: string }[] = [
   { path: '/', label: 'Workspace', number: '01' },
   { path: '/viewer', label: 'Report viewer', number: '02' },
-  { path: '/demo', label: 'Sample run', number: '03' },
+  { path: '/demo', label: 'Bot demo', number: '03' },
   { path: '/crew', label: 'Crew', number: '04' },
   { path: '/install', label: 'Install', number: '05' },
 ];
@@ -23,25 +29,21 @@ const agents: {
   role: AgentRole;
   title: string;
   summary: string;
-  state: string;
 }[] = [
   {
     role: 'super-bot',
     title: 'super-bot',
     summary: 'Coordinates the specialists and combines their report.',
-    state: 'Idle',
   },
   {
     role: 'security',
     title: 'security',
     summary: 'Reviews scanner evidence for secret and configuration issues.',
-    state: 'Idle',
   },
   {
     role: 'api',
     title: 'api',
     summary: 'Reviews route authentication and rate-limit coverage.',
-    state: 'Idle',
   },
 ];
 
@@ -116,15 +118,6 @@ function DocumentGlyph() {
     <svg aria-hidden="true" viewBox="0 0 48 48" className="state-glyph" focusable="false">
       <path d="M14 7.5h13l8 8v25H14z" />
       <path d="M27 7.5v9h8M19 24h11M19 30h11M19 36h7" />
-    </svg>
-  );
-}
-
-function PlayGlyph() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 48 48" className="state-glyph" focusable="false">
-      <circle cx="24" cy="24" r="17" />
-      <path d="m21 17 12 7-12 7z" />
     </svg>
   );
 }
@@ -208,7 +201,7 @@ function NavigationLink({
   );
 }
 
-function CrewRail() {
+function CrewRail({ agentStates }: { agentStates: AgentStateMap }) {
   return (
     <aside className="crew-rail" aria-labelledby="crew-rail-title">
       <div className="rail-heading">
@@ -221,11 +214,11 @@ function CrewRail() {
       <p className="rail-intro">Local specialists ready for a review run.</p>
       <ul className="rail-agent-list">
         {agents.map((agent) => (
-          <li className={`rail-agent agent-${agent.role}`} key={agent.role}>
+          <li className={`rail-agent agent-${agent.role} is-${agentStates[agent.role]}`} key={agent.role}>
             <RoleGlyph role={agent.role} className="rail-agent-glyph" />
             <div className="rail-agent-copy">
               <span className="rail-agent-name">{agent.title}</span>
-              <span className="agent-state"><span className="state-dot" />{agent.state}</span>
+              <span className="agent-state"><span className="state-dot" />{agentStateLabels[agentStates[agent.role]]}</span>
             </div>
           </li>
         ))}
@@ -313,6 +306,9 @@ function OverviewPage({
             <a className="text-link" href="/crew" onClick={(event) => onNavigate(event, '/crew')}>
               Meet the crew
             </a>
+            <a className="text-link" href="/demo" onClick={(event) => onNavigate(event, '/demo')}>
+              Watch bot demo
+            </a>
           </div>
           <div className="hero-footnote">
             <span className="local-mark" aria-hidden="true"><span /></span>
@@ -391,46 +387,21 @@ function ViewerPage() {
         title="Review a report from this browser."
         description="Open a report.json file to see what ran, what was not checked, and the evidence for each finding."
       />
-      <EmptyState
-        glyph={<DocumentGlyph />}
-        eyebrow="No report selected"
-        title="Your review starts with a report file."
-        description="Choose a local report.json file. Its contents are read in this browser and are not sent to a service."
-      />
-      <div className="report-order" aria-label="Report sections shown after a file is selected">
-        <span><b>01</b> Run summary</span>
-        <span><b>02</b> Checked</span>
-        <span><b>03</b> Not checked</span>
-        <span><b>04</b> Findings</span>
-      </div>
+      <ReportViewer />
     </>
   );
 }
 
-function DemoPage() {
+function DemoPage({ onAgentStatesChange }: { onAgentStatesChange: (states: AgentStateMap) => void }) {
   return (
     <>
       <div className="sample-banner"><span className="sample-banner-mark" aria-hidden="true">S</span>Demo with sample data</div>
       <PageHeader
-        eyebrow="Scripted run"
-        title="Watch the crew hand off a review."
-        description="This replay uses sample events and a sample report. It does not represent a run on your project."
+        eyebrow="Bot demo"
+        title="Watch Beemo's bots work together."
+        description="Press Play sample to watch super-bot hand tasks to security and api. This is a scripted sample, not a run on your project."
       />
-      <section className="demo-stage" aria-labelledby="demo-stage-title">
-        <div className="demo-stage-heading">
-          <div>
-            <span className="section-kicker">Sample run / 00:00</span>
-            <h2 id="demo-stage-title">The crew is waiting to start.</h2>
-          </div>
-          <span className="demo-state"><span className="state-dot" />Not started</span>
-        </div>
-        <EmptyState
-          glyph={<PlayGlyph />}
-          eyebrow="Sample timeline"
-          title="No events have played yet."
-          description="When the replay starts, agent handoffs and findings will appear here."
-        />
-      </section>
+      <DemoReplay onAgentStatesChange={onAgentStatesChange} />
     </>
   );
 }
@@ -470,33 +441,77 @@ function CrewPage() {
 
 function InstallPage() {
   const steps = [
-    { index: '01', title: 'Start in Kiro', text: 'Ask the Beemo crew to review the project.' },
-    { index: '02', title: 'Run local checks', text: 'Deterministic tools produce findings for the agents to explain.' },
-    { index: '03', title: 'Open the report', text: 'Choose the generated report.json in Beemo\'s viewer.' },
+    {
+      index: '01',
+      title: 'Install repository packages',
+      text: 'Run this from the repository root. It installs the exact versions in the lockfile.',
+      command: 'npm ci',
+    },
+    {
+      index: '02',
+      title: 'Download the pinned scanners',
+      text: 'This one-time step downloads Gitleaks and Opengrep into tools/bin and checks their archive hashes.',
+      command: 'npm run fetch-tools',
+    },
+    {
+      index: '03',
+      title: 'Build the local crew',
+      text: 'The repo includes three Kiro agent definitions and a local crew-tools MCP server. It uses CREW_ROOT, GITLEAKS_BIN, and OPENGREP_BIN for local paths.',
+      command: 'npm run build',
+    },
+    {
+      index: '04',
+      title: 'Open Beemo and load a report',
+      text: 'Start the browser UI, then choose a report produced under .crew/reports/.',
+      command: 'cd apps/web\nnpm run dev',
+    },
   ];
 
   return (
     <>
       <PageHeader
-        eyebrow="Install notes"
-        title="Keep the review on your machine."
-        description="Phase 1 connects a Kiro agent chat to local read-only tools and a browser-based report viewer."
+        eyebrow="Phase 1 setup"
+        title="Run the review crew on your machine."
+        description="Kiro calls the local read-only tools. Beemo's browser viewer reads the report file you choose."
       />
+      <section className="install-requirements" aria-label="Setup requirements">
+        <div><span className="section-kicker">Before you start</span><strong>Node.js 20 or newer</strong></div>
+        <p>Use the repository root for the first three commands. The crew configuration is in <code>.kiro/agents/</code>.</p>
+      </section>
       <section className="install-flow" aria-label="Phase 1 setup overview">
         {steps.map((step) => (
           <article className="install-step" key={step.index}>
             <span className="install-step-index">{step.index}</span>
-            <div><h2>{step.title}</h2><p>{step.text}</p></div>
+            <div className="install-step-copy">
+              <h2>{step.title}</h2>
+              <p>{step.text}</p>
+              <pre className="install-command"><code>{step.command}</code></pre>
+            </div>
           </article>
         ))}
       </section>
-      <aside className="install-note">
-        <span className="install-note-mark" aria-hidden="true">i</span>
-        <div>
-          <h2>Setup commands will follow the local package instructions.</h2>
-          <p>Beemo does not need an account, a hosted service, or write access to your project.</p>
+      <section className="install-threat" aria-labelledby="install-threat-title">
+        <div className="install-section-heading">
+          <span className="section-kicker">Data and tool boundaries</span>
+          <h2 id="install-threat-title">A local workflow with limited access.</h2>
         </div>
-      </aside>
+        <div className="install-threat-grid">
+          <article><h3>Project data</h3><p>Scanners run locally against the configured project root. Beemo does not upload reports or store them in a hosted service.</p></article>
+          <article><h3>Agent tools</h3><p>The three Kiro agents call the local crew-tools MCP server. They do not get built-in file editing or shell tools.</p></article>
+          <article><h3>Report contents</h3><p>Evidence is redacted by the report pipeline. The viewer treats report text as untrusted and displays it as text.</p></article>
+        </div>
+      </section>
+      <section className="install-limits" aria-labelledby="install-limits-title">
+        <span className="section-kicker">Current limits</span>
+        <h2 id="install-limits-title">What this Phase 1 build does not do</h2>
+        <ul>
+          <li>Checks cover the configured scanners and rules. A missed pattern can still exist.</li>
+          <li>If a check cannot run, the report lists it under Not checked.</li>
+          <li>The workspace editor, desktop folder access, and Beemo-owned agent runtime are not connected yet.</li>
+          <li>Kiro is the current crew host. Other IDE connections are not installed or verified in this build.</li>
+          <li>The Bot demo is scripted sample data, not a live run on your project.</li>
+        </ul>
+      </section>
     </>
   );
 }
@@ -505,7 +520,7 @@ function NotFoundPage() {
   return (
     <>
       <PageHeader eyebrow="Workspace" title="This page is not in the workspace." description="Use the navigation to open a Beemo page." />
-      <EmptyState glyph={<DocumentGlyph />} eyebrow="Page not found" title="No page at this address." description="Choose Workspace, Report viewer, Sample run, Crew, or Install from the navigation." />
+      <EmptyState glyph={<DocumentGlyph />} eyebrow="Page not found" title="No page at this address." description="Choose Workspace, Report viewer, Bot demo, Crew, or Install from the navigation." />
     </>
   );
 }
@@ -513,9 +528,11 @@ function NotFoundPage() {
 function PageContent({
   path,
   onNavigate,
+  onAgentStatesChange,
 }: {
   path: RoutePath | null;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, path: RoutePath) => void;
+  onAgentStatesChange: (states: AgentStateMap) => void;
 }) {
   switch (path) {
     case '/':
@@ -523,7 +540,7 @@ function PageContent({
     case '/viewer':
       return <ViewerPage />;
     case '/demo':
-      return <DemoPage />;
+      return <DemoPage onAgentStatesChange={onAgentStatesChange} />;
     case '/crew':
       return <CrewPage />;
     case '/install':
@@ -535,12 +552,21 @@ function PageContent({
 
 export function App() {
   const [path, setPath] = useState<RoutePath | null>(() => normalizePath(window.location.pathname));
+  const [agentStates, setAgentStates] = useState<AgentStateMap>(idleAgentStates);
   const [themeOverride, setThemeOverride] = useState<Theme | null>(null);
   const [systemTheme, setSystemTheme] = useState<Theme>(() =>
     window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   );
   const activeTheme = themeOverride ?? systemTheme;
   const activeNav = navigation.find((item) => item.path === path);
+  const handleAgentStatesChange = useCallback((nextStates: AgentStateMap) => {
+    setAgentStates((current) => {
+      if (current['super-bot'] === nextStates['super-bot'] && current.security === nextStates.security && current.api === nextStates.api) {
+        return current;
+      }
+      return nextStates;
+    });
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -562,6 +588,10 @@ export function App() {
     window.addEventListener('popstate', updatePath);
     return () => window.removeEventListener('popstate', updatePath);
   }, []);
+
+  useEffect(() => {
+    if (path !== '/demo') setAgentStates(idleAgentStates);
+  }, [path]);
 
   const handleNavigate = (event: MouseEvent<HTMLAnchorElement>, nextPath: RoutePath) => {
     if (
@@ -621,11 +651,11 @@ export function App() {
           <main className="page-content" id="main-content" tabIndex={-1}>
             <RouteErrorBoundary key={path ?? 'not-found'}>
               <Suspense fallback={<LoadingState />}>
-                <PageContent path={path} onNavigate={handleNavigate} />
+                <PageContent path={path} onNavigate={handleNavigate} onAgentStatesChange={handleAgentStatesChange} />
               </Suspense>
             </RouteErrorBoundary>
           </main>
-          <CrewRail />
+          <CrewRail agentStates={agentStates} />
         </div>
         <footer className="workspace-footer">
           <span>Beemo Phase 1</span>

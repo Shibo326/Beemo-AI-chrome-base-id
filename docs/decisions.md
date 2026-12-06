@@ -43,6 +43,7 @@
 2026-12-06 F7 network clarification: The AdBlock host injection persisted in a newly created Chrome user-data-dir with --disable-extensions, so this is not explained by the prior browser profile. Source and raw response checks still show no app remote references or fetch/XHR/WebSocket calls, and the CSP blocks connect-src. Do not claim browser-wide network isolation from this run; verify on a clean machine or with a browser runtime that does not inject the AdBlock scripts.
 
 2026-12-06 Phase 2 decisions: budget_mode=auto (free tier first, escalate to pro); npm publish=yes (Phase 2C D4); API keys=none yet, all providers built with mocks first, real keys slot in via .env; Phase 2A starts with R1+R2 in parallel.
+2026-12-06 License set to MIT (Rhenmart Dela Cruz 2026)
 2026-12-06 R2 complete: 5 providers mock-first, Node fetch, keys env-only
 2026-12-06 LICENSE: MIT chosen by owner. LICENSE file updated from UNDECIDED placeholder. docs/license-table.md updated to reflect MIT for the project itself.
 2026-12-06 R3: scoring formula quality×0.4+speed×0.3-cost×0.2-quota×0.1, quota in .crew/quota.json
