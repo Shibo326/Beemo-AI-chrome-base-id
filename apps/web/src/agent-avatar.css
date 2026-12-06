@@ -1,0 +1,156 @@
+.agent-avatar {
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+  color: var(--agent-color, var(--teal));
+}
+
+.agent-avatar.agent-security {
+  --avatar-shell: var(--blue-soft);
+}
+
+.agent-avatar.agent-api {
+  --avatar-shell: var(--purple-soft);
+}
+
+.avatar-antenna,
+.avatar-role-detail,
+.avatar-coordinator-mark {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.avatar-antenna circle,
+.avatar-control,
+.avatar-role-detail circle:not(.avatar-detail-glint) {
+  fill: currentColor;
+  stroke: var(--surface);
+  stroke-width: 1;
+}
+
+.avatar-shell {
+  fill: var(--avatar-shell, var(--teal-soft));
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.avatar-shell-highlight,
+.avatar-screen-glint {
+  fill: none;
+  stroke: var(--surface);
+  stroke-linecap: round;
+  stroke-width: 1.4;
+  opacity: .72;
+}
+
+.avatar-screen {
+  fill: var(--ink);
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.avatar-eye {
+  fill: var(--surface);
+}
+
+.avatar-mouth {
+  fill: none;
+  stroke: var(--surface);
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.avatar-detail-glint {
+  fill: var(--surface);
+  stroke: none;
+}
+
+.avatar-scanline {
+  fill: none;
+  stroke: var(--agent-color);
+  stroke-linecap: round;
+  stroke-width: 1.4;
+  opacity: .62;
+}
+
+.avatar-question {
+  fill: none;
+  stroke: var(--amber);
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.avatar-alert {
+  fill: none;
+  stroke: var(--critical);
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.rail-agent-glyph {
+  width: 36px;
+  height: 36px;
+}
+
+.roster-glyph {
+  width: 42px;
+  height: 42px;
+}
+
+.demo-agent-mark {
+  width: 42px;
+  height: 42px;
+}
+
+.demo-event .demo-agent-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.demo-agent-avatar.mood-working,
+.rail-agent-glyph.mood-working {
+  animation: avatar-wake 360ms cubic-bezier(.22, 1, .36, 1) 1 both;
+}
+
+.demo-agent-avatar.mood-working .avatar-scanline {
+  animation: avatar-scan 520ms ease-out 1 both;
+}
+
+.rail-agent.is-working .agent-state {
+  color: var(--agent-color);
+}
+
+.rail-agent.is-working .state-dot {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--surface-soft);
+}
+
+.rail-agent.is-not_checked .agent-state {
+  color: var(--amber);
+}
+
+.rail-agent.is-failed .agent-state {
+  color: var(--critical);
+}
+
+@keyframes avatar-wake {
+  from { transform: translateY(2px) scale(.93); }
+  to { transform: translateY(0) scale(1); }
+}
+
+@keyframes avatar-scan {
+  0% { opacity: 0; transform: translateY(-3px); }
+  40% { opacity: .8; }
+  100% { opacity: 0; transform: translateY(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-avatar,
+  .agent-avatar * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

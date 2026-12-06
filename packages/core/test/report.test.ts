@@ -153,12 +153,12 @@ describe("writeReport: planted key absent from output", () => {
 // ── Markdown ordering ─────────────────────────────────────────────────────────
 
 describe("renderMarkdown: section ordering", () => {
-  it("Checked appears before Not checked, which appears before Findings", () => {
+  it("Checked appears before Not Checked, which appears before Findings", () => {
     const report = Report.parse(makeReportWithFindings());
     const md = renderMarkdown(report);
 
     const checkedIdx = md.indexOf("## Checked");
-    const notCheckedIdx = md.indexOf("## Not checked");
+    const notCheckedIdx = md.indexOf("## Not Checked");
     const findingsIdx = md.indexOf("## Findings");
 
     expect(checkedIdx).toBeGreaterThan(-1);
@@ -180,7 +180,7 @@ describe("renderMarkdown: section ordering", () => {
     expect(md).not.toContain("passed security");
   });
 
-  it("not_checked entry appears in Not checked section", () => {
+  it("not_checked entry appears in Not Checked section", () => {
     const runId = newRunId();
     const reportObj = buildReport({
       runId,
@@ -193,8 +193,8 @@ describe("renderMarkdown: section ordering", () => {
     const report = Report.parse(reportObj);
     const md = renderMarkdown(report);
     expect(md).toContain("binary not found");
-    // Confirm it's in the Not checked section (before Findings)
-    const notCheckedIdx = md.indexOf("## Not checked");
+    // Confirm it's in the Not Checked section (before Findings)
+    const notCheckedIdx = md.indexOf("## Not Checked");
     const findingsIdx = md.indexOf("## Findings");
     const reasonIdx = md.indexOf("binary not found");
     expect(reasonIdx).toBeGreaterThan(notCheckedIdx);
@@ -277,8 +277,8 @@ describe("report integration: testset app-01-secrets (opengrep rules)", () => {
 
       // md has correct ordering
       const md = fs.readFileSync(mdPath, "utf8");
-      expect(md.indexOf("## Checked")).toBeLessThan(md.indexOf("## Not checked"));
-      expect(md.indexOf("## Not checked")).toBeLessThan(md.indexOf("## Findings"));
+      expect(md.indexOf("## Checked")).toBeLessThan(md.indexOf("## Not Checked"));
+      expect(md.indexOf("## Not Checked")).toBeLessThan(md.indexOf("## Findings"));
     },
     30_000,
   );

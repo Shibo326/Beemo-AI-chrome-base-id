@@ -12,6 +12,7 @@ import { Redactor } from "./redactor.js";
 import { scanWithGitleaks } from "./scanners/gitleaks.js";
 import { scanWithOpengrep } from "./scanners/opengrep.js";
 import { runNpmAudit } from "./scanners/npm-audit.js";
+import { writeReport } from "./report/writer.js";
 
 export interface RunnerParams {
   root: string;
@@ -146,5 +147,15 @@ export async function run(params: RunnerParams): Promise<ReturnType<typeof Repor
   // Validate against the schema — throws ZodError if invalid
   const parsed = Report.parse(reportObj);
   log(`report built: ${findings.length} finding(s), ${notChecked.length} not-checked`);
+
+  // ── Write report to disk ─────────────────────────────────────────────────
+  try {
+    const { jsonPath, mdPath } = writeReport(parsed, resolvedRoot);
+    log(`report written: ${jsonPath}`);
+    log(`markdown written: ${mdPath}`);
+  } catch (err) {
+    log(`writeReport failed: ${String((err as Error).message)}`);
+  }
+
   return parsed;
 }

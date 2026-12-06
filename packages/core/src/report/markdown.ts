@@ -38,8 +38,8 @@ export function renderMarkdown(report: Report): string {
   }
   lines.push(``);
 
-  // ── Not checked ─────────────────────────────────────────────────────────
-  lines.push(`## Not checked`);
+  // ── Not Checked ─────────────────────────────────────────────────────────
+  lines.push(`## Not Checked`);
   lines.push(``);
   if (report.not_checked.length === 0) {
     lines.push(`All attempted checks produced a result.`);

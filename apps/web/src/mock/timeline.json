@@ -1,0 +1,79 @@
+[
+  {
+    "t_ms": 200,
+    "agent": "super-bot",
+    "type": "agent.started",
+    "message": "Starting the local review. I’ll coordinate the scanner output.",
+    "finding_ref": null
+  },
+  {
+    "t_ms": 650,
+    "agent": "super-bot",
+    "type": "agent.finished",
+    "message": "Scanner output is ready. Security, review secrets and configuration evidence.",
+    "finding_ref": null
+  },
+  {
+    "t_ms": 950,
+    "agent": "security",
+    "type": "agent.started",
+    "message": "I’m reviewing the secret and configuration findings.",
+    "finding_ref": null
+  },
+  {
+    "t_ms": 1250,
+    "agent": "api",
+    "type": "agent.started",
+    "message": "I’m checking route authentication and rate-limit coverage.",
+    "finding_ref": null
+  },
+  {
+    "t_ms": 2050,
+    "agent": "security",
+    "type": "finding.added",
+    "message": "A possible secret pattern appears in config.js. I’ve attached the redacted excerpt.",
+    "finding_ref": "f-001"
+  },
+  {
+    "t_ms": 2650,
+    "agent": "api",
+    "type": "finding.added",
+    "message": "The admin route has no auth middleware. The route line is attached.",
+    "finding_ref": "f-003"
+  },
+  {
+    "t_ms": 3450,
+    "agent": "security",
+    "type": "agent.not_checked",
+    "message": "Dependency audit is not checked because this sample has no lockfile at its scanned root.",
+    "finding_ref": null
+  },
+  {
+    "t_ms": 4450,
+    "agent": "api",
+    "type": "agent.finished",
+    "message": "Route review is complete. I’ve attached the auth and rate-limit results.",
+    "finding_ref": null
+  },
+  {
+    "t_ms": 5200,
+    "agent": "security",
+    "type": "agent.finished",
+    "message": "Evidence review is complete. The unchecked dependency audit is recorded.",
+    "finding_ref": null
+  },
+  {
+    "t_ms": 5650,
+    "agent": "super-bot",
+    "type": "agent.started",
+    "message": "I have both specialist updates. I’m assembling the sample report.",
+    "finding_ref": null
+  },
+  {
+    "t_ms": 6100,
+    "agent": "super-bot",
+    "type": "run.finished",
+    "message": "The sample report is ready with 9 findings and its checked limits.",
+    "finding_ref": null
+  }
+]
