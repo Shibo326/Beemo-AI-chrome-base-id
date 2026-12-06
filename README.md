@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Beemo Crew
 
 A Kiro plugin — a crew of read-only security and quality sub-agents for AI-orchestrated development.
@@ -73,3 +74,6 @@ npm test
 1. `docs/contract-phase1.md` — binding Phase 1 contract
 2. `docs/build-playbook.md` — step order with done conditions
 3. `docs/master-plan.md` — vision and full roadmap
+=======
+# Beemo-AI-chrome-base-id
+>>>>>>> origin/main
