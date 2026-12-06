@@ -24,6 +24,12 @@ import {
   handleRunAll,
   handleGetReport,
   handleListNotChecked,
+  handleRouteLLM,
+  handleGetQuotaStatus,
+  handleListRoutingRules,
+  RouteLLMInputSchema,
+  GetQuotaStatusInputSchema,
+  ListRoutingRulesInputSchema,
 } from "./tools.js";
 
 export const MCP_SERVER_VERSION = "0.1.0";
@@ -187,6 +193,67 @@ function createServer(): McpServer {
     (args) => {
       try {
         const { text } = handleListNotChecked(args);
+        return { content: [{ type: "text" as const, text }] };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { isError: true, content: [{ type: "text" as const, text: `Error: ${msg}` }] };
+      }
+    },
+  );
+
+  // ── route_llm ─────────────────────────────────────────────────────────────
+  server.registerTool(
+    "route_llm",
+    {
+      description:
+        "Send a prompt to the best available LLM, chosen by task type, budget, and quota. " +
+        "Returns the response, the model used, and the routing decision explaining why that model was picked. " +
+        "Requires at least one provider API key set in .env.",
+      inputSchema: RouteLLMInputSchema,
+    },
+    async (args) => {
+      try {
+        const { text } = await handleRouteLLM(args);
+        return { content: [{ type: "text" as const, text }] };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        process.stderr.write(`[beemo:route_llm] error: ${msg}\n`);
+        return { isError: true, content: [{ type: "text" as const, text: `Error: ${msg}` }] };
+      }
+    },
+  );
+
+  // ── get_quota_status ──────────────────────────────────────────────────────
+  server.registerTool(
+    "get_quota_status",
+    {
+      description:
+        "List all LLM providers, which are available (API key set), and their models. " +
+        "Providers without an API key appear in not_checked. Never returns API key values.",
+      inputSchema: GetQuotaStatusInputSchema,
+    },
+    (args) => {
+      try {
+        const { text } = handleGetQuotaStatus(args as Record<string, never>);
+        return { content: [{ type: "text" as const, text }] };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { isError: true, content: [{ type: "text" as const, text: `Error: ${msg}` }] };
+      }
+    },
+  );
+
+  // ── list_routing_rules ────────────────────────────────────────────────────
+  server.registerTool(
+    "list_routing_rules",
+    {
+      description:
+        "List the default task-to-model routing rules: for each task type, which model is preferred and why.",
+      inputSchema: ListRoutingRulesInputSchema,
+    },
+    (args) => {
+      try {
+        const { text } = handleListRoutingRules(args as Record<string, never>);
         return { content: [{ type: "text" as const, text }] };
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
