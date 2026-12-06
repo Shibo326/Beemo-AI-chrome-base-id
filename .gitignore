@@ -4,8 +4,11 @@ tools/bin/
 tools/
 dist/
 build/
+scripts/dist/
+scripts/out/
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 .DS_Store
