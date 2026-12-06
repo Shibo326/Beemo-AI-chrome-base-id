@@ -1,6 +1,17 @@
 {
   "name": "frontend-builder",
   "description": "Builds the Beemo Crew static site: report viewer, scripted demo, agent roster, install page. Works in apps/web only.",
+  "autoActivationSettings": {
+    "enabled": true,
+    "activationMode": "fileMatch",
+    "fileMatchPattern": [
+      "apps/web/**/*.ts",
+      "apps/web/**/*.tsx",
+      "apps/web/**/*.css",
+      "apps/web/**/*.html",
+      "apps/web/**/*.json"
+    ]
+  },
   "tools": ["read_file", "write_file", "list_directory", "search_files", "execute_command"],
   "welcomeMessage": "Frontend Builder online. What screen are we building? Give me a spec or a goal.",
   "resources": [

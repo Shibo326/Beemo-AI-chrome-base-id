@@ -1,3 +1,7 @@
+---
+inclusion: always
+---
+
 # Beemo Crew Project Steering
 
 Beemo Crew is a Kiro plugin: a crew of read-only security and quality sub-agents for AI-orchestrated development. Name confirmed 2026-12-05 (GitHub repo/user/npm clear; domain and IPOPHL trademark check pending).

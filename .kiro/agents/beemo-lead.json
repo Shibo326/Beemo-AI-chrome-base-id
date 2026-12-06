@@ -1,6 +1,20 @@
 {
   "name": "beemo-lead",
   "description": "Master router for the Beemo Crew project. Classifies every prompt and routes it to the right sub-agent with a prepared brief. Read docs/master-plan.md for the full crew roster.",
+  "autoActivationSettings": {
+    "enabled": true,
+    "activationMode": "auto",
+    "contextHints": [
+      "what should I build next",
+      "where do I start",
+      "which agent",
+      "route this",
+      "beemo",
+      "crew",
+      "what is next",
+      "help me decide"
+    ]
+  },
   "tools": ["*"],
   "welcomeMessage": "Beemo Crew Lead here. Send me anything — I'll classify it and route to the right crew member.",
   "resources": [

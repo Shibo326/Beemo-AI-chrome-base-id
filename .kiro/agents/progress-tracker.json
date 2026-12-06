@@ -1,6 +1,20 @@
 {
   "name": "progress-tracker",
   "description": "Shows current build status: what steps are done, what is running, what is next, and what is blocked. Read-only.",
+  "autoActivationSettings": {
+    "enabled": true,
+    "activationMode": "auto",
+    "contextHints": [
+      "what is done",
+      "build status",
+      "progress",
+      "what step are we on",
+      "what is next",
+      "is it finished",
+      "how far along",
+      "summary of work"
+    ]
+  },
   "tools": ["read_file", "list_directory", "execute_command"],
   "welcomeMessage": "Progress Tracker here. I'll give you a live status of the Beemo Crew build.",
   "resources": [

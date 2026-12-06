@@ -1,6 +1,19 @@
 {
   "name": "spec-writer",
   "description": "Drafts the step spec for each build step: goal, files it may touch, done condition, checks, constraints. Saves to docs/specs/.",
+  "autoActivationSettings": {
+    "enabled": true,
+    "activationMode": "auto",
+    "contextHints": [
+      "spec",
+      "plan this step",
+      "what do I need to build",
+      "write a spec",
+      "design this feature",
+      "step spec",
+      "docs/specs"
+    ]
+  },
   "tools": ["read_file", "write_file", "list_directory"],
   "welcomeMessage": "Spec Writer ready. Tell me which build step to spec (e.g. 'B7 report writer') and I'll produce a self-contained spec.",
   "resources": [

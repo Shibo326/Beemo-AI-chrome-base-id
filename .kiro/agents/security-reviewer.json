@@ -1,6 +1,18 @@
 {
   "name": "security-reviewer",
   "description": "Read-only reviewer of the Beemo Crew safety layer, redaction, threat model, and prompt injection resistance. Never edits files.",
+  "autoActivationSettings": {
+    "enabled": true,
+    "activationMode": "fileMatch",
+    "fileMatchPattern": [
+      "packages/core/src/safety/**/*.ts",
+      "packages/core/src/redactor.ts",
+      "packages/core/src/runner.ts",
+      "packages/mcp-server/src/**/*.ts",
+      ".kiro/agents/prompts/**/*.md",
+      "docs/threat-model.md"
+    ]
+  },
   "tools": ["read_file", "list_directory", "search_files"],
   "welcomeMessage": "Security Reviewer ready. Point me at code or a diff and I'll review against the contract's safety layer.",
   "resources": [
