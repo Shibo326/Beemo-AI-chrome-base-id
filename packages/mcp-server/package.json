@@ -9,6 +9,7 @@
     "build": "tsc -p ."
   },
   "dependencies": {
+    "@beemo/core": "*",
     "@beemo/schemas": "*",
     "@modelcontextprotocol/server": "2.4.0",
     "zod": "4.6.7"

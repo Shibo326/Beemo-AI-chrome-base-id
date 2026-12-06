@@ -1,0 +1,30 @@
+{
+  "name": "security",
+  "description": "Security crew agent: runs secret and credential scans, reports findings with evidence, never infers clean from absence",
+  "prompt": "file://./prompts/security.md",
+  "tools": ["@crew-tools"],
+  "excludedTools": ["@builtin"],
+  "includeMcpJson": false,
+  "includePowers": false,
+  "mcpServers": {
+    "crew-tools": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"],
+      "env": {
+        "CREW_ROOT": "$CREW_ROOT",
+        "GITLEAKS_BIN": "$GITLEAKS_BIN",
+        "OPENGREP_BIN": "$OPENGREP_BIN"
+      },
+      "timeout": 60000,
+      "requestTimeout": 130000
+    }
+  },
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "effect": "deny" },
+      { "capability": "shell", "effect": "deny" },
+      { "capability": "subagent", "effect": "deny" }
+    ]
+  },
+  "model": "claude-sonnet-4.6"
+}
