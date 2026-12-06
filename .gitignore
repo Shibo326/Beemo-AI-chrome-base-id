@@ -12,3 +12,19 @@ scripts/out/
 *.pem
 *.key
 .DS_Store
+
+# Agent working directories and logs
+.agents/*.log
+.agents/*.txt
+.taste-skill/
+apps/web/.taste-skill/
+apps/web/.f5-verify-profile/
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Screenshot / browser inspection artifacts
+*.jpg
+*.png
+*.pma
+Breadcrumbs
