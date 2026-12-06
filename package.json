@@ -9,9 +9,11 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build -w packages/schemas && npm run build -w packages/core && npm run build -w packages/mcp-server",
+    "build": "npm run build -w packages/schemas && npm run build -w packages/core && npm run build -w packages/mcp-server && tsc -p scripts/tsconfig.json",
     "test": "vitest run",
-    "fetch-tools": "npx tsx scripts/fetch-tools.ts"
+    "fetch-tools": "node scripts/out/fetch-tools.js",
+    "run-testset": "node scripts/out/run-testset.js",
+    "validate-reports": "node scripts/out/validate-reports.js"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

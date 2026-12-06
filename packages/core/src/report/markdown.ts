@@ -6,8 +6,9 @@ import type { Report } from "@beemo/schemas";
  * Layout (contract §3 + B7 requirement):
  *   1. Header with run metadata
  *   2. Checked section  — tools that ran successfully
- *   3. Not checked section — tools that could not run  ← BEFORE findings
+ *   3. Not Checked section — tools that could not run  ← BEFORE findings
  *   4. Findings (or the honest zero-finding message)
+ *   5. Summary counts
  *
  * Forbidden wording: secure, safe, protected, no vulnerabilities,
  *   all clear, passed security.  Never used here.
@@ -22,21 +23,6 @@ export function renderMarkdown(report: Report): string {
   lines.push(`**Started:** ${report.started_at}`);
   lines.push(`**Finished:** ${report.finished_at}`);
   lines.push(`**Schema version:** ${report.schema_version}`);
-  lines.push(``);
-
-  // ── Summary counts ───────────────────────────────────────────────────────
-  const { critical, high, medium, low, info } = report.summary;
-  const total = critical + high + medium + low + info;
-  lines.push(`## Summary`);
-  lines.push(``);
-  lines.push(`| Severity | Count |`);
-  lines.push(`|----------|-------|`);
-  lines.push(`| Critical | ${critical} |`);
-  lines.push(`| High     | ${high} |`);
-  lines.push(`| Medium   | ${medium} |`);
-  lines.push(`| Low      | ${low} |`);
-  lines.push(`| Info     | ${info} |`);
-  lines.push(`| **Total**| **${total}** |`);
   lines.push(``);
 
   // ── Checked ─────────────────────────────────────────────────────────────
@@ -70,12 +56,16 @@ export function renderMarkdown(report: Report): string {
 
   if (report.findings.length === 0) {
     // Honest zero-finding wording per contract §1 and B7
-    lines.push(`No findings from the checks run.`);
+    lines.push(`No findings from the checks run`);
+    lines.push(``);
+    lines.push(`**Tools run:** ${report.tools_run.map((t) => t.tool).join(", ") || "none"}`);
     lines.push(``);
     if (report.not_checked.length > 0) {
+      lines.push(`**Not checked:** ${report.not_checked.map((nc) => nc.what).join(", ")}`);
+      lines.push(``);
       lines.push(
         `> **Coverage note:** ${report.not_checked.length} check(s) did not run — ` +
-          `see the Not checked section above. Unknown does not mean clear.`,
+          `see the Not Checked section above. Unknown does not mean clear.`,
       );
     }
   } else {
@@ -124,6 +114,21 @@ export function renderMarkdown(report: Report): string {
       }
     }
   }
+
+  // ── Summary counts ───────────────────────────────────────────────────────
+  const { critical, high, medium, low, info } = report.summary;
+  const total = critical + high + medium + low + info;
+  lines.push(`## Summary`);
+  lines.push(``);
+  lines.push(`| Severity | Count |`);
+  lines.push(`|----------|-------|`);
+  lines.push(`| Critical | ${critical} |`);
+  lines.push(`| High     | ${high} |`);
+  lines.push(`| Medium   | ${medium} |`);
+  lines.push(`| Low      | ${low} |`);
+  lines.push(`| Info     | ${info} |`);
+  lines.push(`| **Total**| **${total}** |`);
+  lines.push(``);
 
   return lines.join("\n");
 }

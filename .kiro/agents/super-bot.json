@@ -1,6 +1,6 @@
 {
   "name": "super-bot",
-  "description": "Orchestrates the read-only security crew: calls run_all, routes findings to security and api agents, writes the honest report",
+  "description": "Orchestrates the read-only security crew: calls run_all, routes findings to security and api agents, writes the honest report. Phase 2: also coordinates with crew-router for model selection.",
   "prompt": "file://./prompts/super-bot.md",
   "tools": ["@crew-tools"],
   "excludedTools": ["@builtin"],
@@ -22,7 +22,8 @@
   "permissions": {
     "rules": [
       { "capability": "fs_write", "effect": "deny" },
-      { "capability": "shell", "effect": "deny" }
+      { "capability": "shell", "effect": "deny" },
+      { "capability": "subagent", "effect": "deny" }
     ]
   },
   "model": "claude-sonnet-4.6"
