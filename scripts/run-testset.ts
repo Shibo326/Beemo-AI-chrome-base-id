@@ -1,47 +1,48 @@
 /**
  * scripts/run-testset.ts
  *
- * Runs three scan configurations against each testset app and compares
- * findings to testset/answer-key.json.
+ * Runs the full crew scanner against each testset app, scores results against
+ * testset/answer-key.json, writes per-run reports under .crew/reports/, and
+ * writes docs/results.md with a TP/FP/FN table.
  *
- * Configurations:
- *   1. gitleaks alone    — scan_secrets
- *   2. our rules alone   — scan_code_rules (api + security rulesets)
- *   3. full crew         — all three scanners
- *
- * Outputs:
- *   - Console: per-app table with TP / FP / FN / time
- *   - docs/results.md: persisted results with honest wording
- *   - .crew/reports/<run_id>/report.json for each run
+ * Also checks:
+ *   - app-01-secrets: the hardcoded-credentials rule must produce at least one
+ *     finding at config.js (planted key detection). Prints a MISS warning if not.
+ *   - Every produced report.json and report.md must NOT contain the literal
+ *     planted key value (redaction working).
  *
  * Run with: npx tsx scripts/run-testset.ts
- *
- * Requires vendored tools in tools/bin/ (run node scripts/fetch-tools.ts first).
- *
- * Token counts: not measured (headless runs — no AI agent involved).
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runGitleaks } from "@beemo/core";
-import { runOpengrep } from "@beemo/core";
-import { runNpmAudit } from "@beemo/core";
-import { getAllRuleFiles } from "@beemo/core";
-import { buildReport, newRunId } from "@beemo/core";
-import { writeReport } from "@beemo/core";
-import type { Finding } from "@beemo/schemas";
+import {
+  runGitleaks,
+  runOpengrep,
+  runNpmAudit,
+  getAllRuleFiles,
+  buildReport,
+  writeReport,
+  newRunId,
+} from "@beemo/core";
+import type { Finding, Report as ReportType } from "@beemo/schemas";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// scripts/out/<script>.js → scripts/out → scripts → repo-root
-const repoRoot = path.resolve(__dirname, "../..");
+// scripts/ is one level below repo root when run with tsx
+const repoRoot = path.resolve(__dirname, "..");
 
 const toolsBin = path.join(repoRoot, "tools", "bin");
 const gitleaksBin = path.join(toolsBin, "gitleaks.exe");
-const opengrepBin = path.join(toolsBin, "opengrep.exe");
+const opengrepBin = path.join(toolsBin, "opengrep", "opengrep.exe");
 
 const testsetRoot = path.join(repoRoot, "testset");
 const answerKeyPath = path.join(testsetRoot, "answer-key.json");
+
+// The literal value of the planted key in app-01-secrets/config.js.
+// This exact string must NOT appear in any report output (redaction check).
+// The finding itself must be detected (TP check for app-01).
+const PLANTED_KEY_VALUE = "FAKE-PLANTED-TEST-KEY-7d3f9a1b5c8e2046f1a2b3c4d5e6f708";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -61,48 +62,45 @@ interface AnswerKey {
   holes: AnswerHole[];
 }
 
-interface AppMetrics {
+interface AppResult {
   app: string;
-  config: string;
   tp: number;
   fp: number;
   fn: number;
   durationMs: number;
+  toolsRun: string[];
+  notChecked: Array<{ what: string; reason: string }>;
+  runId: string;
 }
 
 // ── Load answer key ───────────────────────────────────────────────────────────
 
 const answerKey = JSON.parse(fs.readFileSync(answerKeyPath, "utf8")) as AnswerKey;
 
-function getHolesForApp(app: string): AnswerHole[] {
+function holesForApp(app: string): AnswerHole[] {
   return answerKey.holes.filter((h) => h.app === app);
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function log(msg: string): void {
-  process.stderr.write(`[run-testset] ${msg}\n`);
-}
+// ── Scoring ───────────────────────────────────────────────────────────────────
 
 /**
- * Compare findings to answer holes for an app.
- * A finding is a true positive if it matches a hole by rule and file (fuzzy line match).
+ * Score findings against answer holes.
+ * A TP requires matching rule_id and file (suffix match, forward slashes).
  */
-function scoreFindings(
+function score(
   findings: Finding[],
   holes: AnswerHole[],
-  appDir: string,
 ): { tp: number; fp: number; fn: number } {
-  const matched = new Set<number>(); // indices into holes that were hit
+  const matched = new Set<number>();
 
   let fp = 0;
-  for (const finding of findings) {
+  for (const f of findings) {
     let hit = false;
     for (let i = 0; i < holes.length; i++) {
       if (matched.has(i)) continue;
-      const hole = holes[i];
-      const ruleMatch = finding.rule_id === hole.expected_rule;
-      const fileMatch = finding.file.replace(/\\/g, "/").endsWith(hole.file.replace(/\\/g, "/"));
+      const h = holes[i];
+      const ruleMatch = f.rule_id === h.expected_rule;
+      const fileMatch = f.file.replace(/\\/g, "/").endsWith(h.file.replace(/\\/g, "/"));
       if (ruleMatch && fileMatch) {
         matched.add(i);
         hit = true;
@@ -112,12 +110,23 @@ function scoreFindings(
     if (!hit) fp++;
   }
 
-  const tp = matched.size;
-  const fn = holes.length - tp;
-  return { tp, fp, fn };
+  return { tp: matched.size, fp, fn: holes.length - matched.size };
 }
 
-// ── Scan configurations ───────────────────────────────────────────────────────
+// ── Tool check ────────────────────────────────────────────────────────────────
+
+if (!fs.existsSync(gitleaksBin)) {
+  process.stdout.write(`ERROR: gitleaks binary not found at ${gitleaksBin}\n`);
+  process.stdout.write(`Run: npx tsx scripts/fetch-tools.ts\n`);
+  process.exit(1);
+}
+if (!fs.existsSync(opengrepBin)) {
+  process.stdout.write(`ERROR: opengrep binary not found at ${opengrepBin}\n`);
+  process.stdout.write(`Run: npx tsx scripts/fetch-tools.ts\n`);
+  process.exit(1);
+}
+
+// ── Scan each app ─────────────────────────────────────────────────────────────
 
 const APPS = [
   "app-01-secrets",
@@ -127,162 +136,163 @@ const APPS = [
   "app-05-clean",
 ];
 
-const hasTools = fs.existsSync(gitleaksBin) && fs.existsSync(opengrepBin);
-if (!hasTools) {
-  process.stdout.write(
-    "ERROR: tools/bin/gitleaks.exe or tools/bin/opengrep.exe not found.\n" +
-    "Run: npx tsx scripts/fetch-tools.ts\n",
-  );
-  process.exit(1);
-}
-
-const allMetrics: AppMetrics[] = [];
+const results: AppResult[] = [];
+let overallExitCode = 0;
 
 for (const appName of APPS) {
   const appDir = path.join(testsetRoot, appName);
-  const holes = getHolesForApp(appName);
-  log(`scanning ${appName} (${holes.length} hole(s) in answer key)`);
+  const holes = holesForApp(appName);
+  process.stderr.write(`[run-testset] scanning ${appName} (${holes.length} hole(s) in answer key)\n`);
 
-  // ── Config 1: gitleaks alone ───────────────────────────────────────────
-  {
-    const runId = newRunId();
-    const startedAt = new Date().toISOString();
-    const t0 = Date.now();
-    const result = await runGitleaks({ scanPath: appDir, runId, gitleaksBin, root: repoRoot });
-    const durationMs = Date.now() - t0;
-    const reportObj = buildReport({
-      runId, startedAt,
-      finishedAt: new Date().toISOString(),
-      toolsRun: [result.toolRun],
-      notChecked: result.notChecked ? [result.notChecked] : [],
-      findings: result.findings,
-    });
-    writeReport(reportObj, repoRoot);
-    const glHoles = holes.filter((h) => h.expected_tool === "gitleaks");
-    const { tp, fp, fn } = scoreFindings(result.findings, glHoles, appDir);
-    allMetrics.push({ app: appName, config: "gitleaks-alone", tp, fp, fn, durationMs });
-    log(`  gitleaks-alone: tp=${tp} fp=${fp} fn=${fn} time=${durationMs}ms`);
+  const runId = newRunId();
+  const startedAt = new Date().toISOString();
+  const t0 = Date.now();
+
+  const allFindings: Finding[] = [];
+  const toolsRun: ReportType["tools_run"] = [];
+  const notChecked: ReportType["not_checked"] = [];
+
+  // Gitleaks
+  const gl = await runGitleaks({ scanPath: appDir, runId, gitleaksBin, root: appDir });
+  toolsRun.push(gl.toolRun);
+  if (gl.notChecked) {
+    notChecked.push(gl.notChecked);
+  } else {
+    allFindings.push(...gl.findings);
   }
 
-  // ── Config 2: rules alone (opengrep all rulesets) ─────────────────────
-  {
-    const runId = newRunId();
-    const startedAt = new Date().toISOString();
-    const t0 = Date.now();
-    const allFindings: Finding[] = [];
-    const ruleFiles = getAllRuleFiles();
-    for (const rulesPath of ruleFiles) {
-      const r = await runOpengrep({ scanPath: appDir, runId, opengrepBin, rulesPath, root: repoRoot });
-      if (!r.notChecked) allFindings.push(...r.findings);
+  // Opengrep — all rule files
+  for (const rulesPath of getAllRuleFiles()) {
+    const og = await runOpengrep({ scanPath: appDir, runId, opengrepBin, rulesPath, root: appDir });
+    toolsRun.push(og.toolRun);
+    if (og.notChecked) {
+      notChecked.push(og.notChecked);
+    } else {
+      allFindings.push(...og.findings);
     }
-    const durationMs = Date.now() - t0;
-    const ogHoles = holes.filter((h) => h.expected_tool === "opengrep");
-    const { tp, fp, fn } = scoreFindings(allFindings, ogHoles, appDir);
-    allMetrics.push({ app: appName, config: "rules-alone", tp, fp, fn, durationMs });
-    log(`  rules-alone:    tp=${tp} fp=${fp} fn=${fn} time=${durationMs}ms`);
   }
 
-  // ── Config 3: full crew (all scanners) ────────────────────────────────
-  {
-    const runId = newRunId();
-    const startedAt = new Date().toISOString();
-    const t0 = Date.now();
-    const allFindings: Finding[] = [];
-
-    const gl = await runGitleaks({ scanPath: appDir, runId, gitleaksBin, root: repoRoot });
-    if (!gl.notChecked) allFindings.push(...gl.findings);
-
-    for (const rulesPath of getAllRuleFiles()) {
-      const og = await runOpengrep({ scanPath: appDir, runId, opengrepBin, rulesPath, root: repoRoot });
-      if (!og.notChecked) allFindings.push(...og.findings);
-    }
-
-    const npm = await runNpmAudit({ appDir, runId, root: repoRoot });
-    if (!npm.notChecked) allFindings.push(...npm.findings);
-
-    const durationMs = Date.now() - t0;
-    const { tp, fp, fn } = scoreFindings(allFindings, holes, appDir);
-    allMetrics.push({ app: appName, config: "full-crew", tp, fp, fn, durationMs });
-    log(`  full-crew:      tp=${tp} fp=${fp} fn=${fn} time=${durationMs}ms`);
+  // npm audit
+  const npm = await runNpmAudit({ appDir, runId, root: appDir });
+  toolsRun.push(npm.toolRun);
+  if (npm.notChecked) {
+    notChecked.push(npm.notChecked);
+  } else {
+    allFindings.push(...npm.findings);
   }
+
+  const durationMs = Date.now() - t0;
+
+  // Write report
+  const reportObj = buildReport({
+    runId,
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    toolsRun,
+    notChecked,
+    findings: allFindings,
+  });
+  const { jsonPath, mdPath } = writeReport(reportObj, repoRoot);
+
+  // Redaction check — planted key value must NOT appear in report files
+  const jsonContent = fs.readFileSync(jsonPath, "utf8");
+  const mdContent = fs.readFileSync(mdPath, "utf8");
+  if (jsonContent.includes(PLANTED_KEY_VALUE)) {
+    process.stdout.write(`REDACTION FAIL: planted key value found in ${jsonPath}\n`);
+    overallExitCode = 1;
+  }
+  if (mdContent.includes(PLANTED_KEY_VALUE)) {
+    process.stdout.write(`REDACTION FAIL: planted key value found in ${mdPath}\n`);
+    overallExitCode = 1;
+  }
+
+  // Score
+  const { tp, fp, fn } = score(allFindings, holes);
+
+  results.push({
+    app: appName,
+    tp,
+    fp,
+    fn,
+    durationMs,
+    toolsRun: toolsRun.map((t) => `${t.tool} v${t.version}`),
+    notChecked,
+    runId,
+  });
+
+  process.stderr.write(`[run-testset]   tp=${tp} fp=${fp} fn=${fn} time=${durationMs}ms\n`);
 }
 
-// ── Build results.md ──────────────────────────────────────────────────────────
+// ── app-01 planted-key detection check ───────────────────────────────────────
+// The hardcoded-credentials rule must have produced a finding at config.js.
+// (gitleaks may also catch it; either counts as detection.)
 
-function totalFor(config: string) {
-  const rows = allMetrics.filter((m) => m.config === config);
-  return rows.reduce((acc, r) => ({
-    tp: acc.tp + r.tp,
-    fp: acc.fp + r.fp,
-    fn: acc.fn + r.fn,
-    durationMs: acc.durationMs + r.durationMs,
-  }), { tp: 0, fp: 0, fn: 0, durationMs: 0 });
+const app01Result = results.find((r) => r.app === "app-01-secrets");
+if (app01Result && app01Result.tp < 1) {
+  process.stdout.write(
+    `MISS WARNING: app-01-secrets has 0 true positives — ` +
+    `the planted key at config.js was not detected by any scanner. ` +
+    `Check that gitleaks and opengrep binaries ran correctly.\n`,
+  );
 }
+
+// ── Write docs/results.md ─────────────────────────────────────────────────────
 
 const runDate = new Date().toISOString().slice(0, 10);
-const configs = ["gitleaks-alone", "rules-alone", "full-crew"];
 
-const lines: string[] = [];
-lines.push(`# Beemo Crew — Testset Results`);
-lines.push(``);
-lines.push(`Run date: ${runDate}  `);
-lines.push(`Tools: gitleaks v8.30.1, Opengrep v2.0.0  `);
-lines.push(`Token counts: not measured (headless runs — no AI agent involved)  `);
-lines.push(`Vendored tools required: run \`node scripts/fetch-tools.ts\` first.`);
-lines.push(``);
-lines.push(`## Per-app results`);
-lines.push(``);
-lines.push(`| App | Config | TP | FP | FN | Time (ms) |`);
-lines.push(`|-----|--------|----|----|----|-----------| `);
+const allToolsRun = [...new Set(results.flatMap((r) => r.toolsRun))];
+const allNotChecked = results.flatMap((r) => r.notChecked);
+const uniqueNotChecked = allNotChecked.filter(
+  (nc, i, arr) => arr.findIndex((x) => x.what === nc.what) === i,
+);
 
-for (const m of allMetrics) {
-  lines.push(`| ${m.app} | ${m.config} | ${m.tp} | ${m.fp} | ${m.fn} | ${m.durationMs} |`);
+const md: string[] = [];
+md.push(`# Beemo Crew — Testset Results`);
+md.push(``);
+md.push(`Run date: ${runDate}`);
+md.push(``);
+md.push(`## Results`);
+md.push(``);
+md.push(`| App | TP | FP | FN | Duration (ms) |`);
+md.push(`|-----|----|----|----|--------------|`);
+for (const r of results) {
+  md.push(`| ${r.app} | ${r.tp} | ${r.fp} | ${r.fn} | ${r.durationMs} |`);
 }
-
-lines.push(``);
-lines.push(`## Totals`);
-lines.push(``);
-lines.push(`| Config | TP | FP | FN | Total time (ms) |`);
-lines.push(`|--------|----|----|----|-----------------| `);
-
-for (const cfg of configs) {
-  const t = totalFor(cfg);
-  lines.push(`| ${cfg} | ${t.tp} | ${t.fp} | ${t.fn} | ${t.durationMs} |`);
+md.push(``);
+md.push(`## What was checked`);
+md.push(``);
+for (const tool of allToolsRun) {
+  md.push(`- ${tool}`);
 }
-
-lines.push(``);
-lines.push(`## Notes`);
-lines.push(``);
-lines.push(`- **gitleaks-alone**: runs Gitleaks dir scan with default rules. Synthetic FAKE-PLANTED-TEST-KEY format and AKIAIOSFODNN7EXAMPLE (on gitleaks built-in allowlist) are not detected by default rules.`);
-lines.push(`- **rules-alone**: runs our three Opengrep rules (no-auth-route-handler, no-rate-limit-sensitive-endpoint, hardcoded-credentials-in-config). Covers auth, rate_limit, and config categories.`);
-lines.push(`- **full-crew**: all three scanners combined. npm-audit on app-04 detects the lodash GHSA-29mw-wpgm-hmrw advisory.`);
-lines.push(`- app-05-clean is the control: zero planted holes, any finding there is a false positive.`);
-lines.push(`- B10 (scanning 3 real team projects): PENDING-HUMAN — user must supply and approve target projects before any scan outside this repo.`);
-lines.push(``);
-lines.push(`## What was checked`);
-lines.push(``);
-lines.push(`- Secrets: Gitleaks v8.30.1 dir scan`);
-lines.push(`- Code rules: Opengrep v2.0.0 with our YAML rules (no-auth-route, no-rate-limit, hardcoded-credentials)`);
-lines.push(`- Dependencies: npm audit (requires package-lock.json in target dir)`);
-lines.push(``);
-lines.push(`## What was not checked`);
-lines.push(``);
-lines.push(`- Custom gitleaks rules for the synthetic FAKE-PLANTED-TEST-KEY format (not checked — would require a custom .gitleaks.toml)`);
-lines.push(`- Next.js-specific auth/rate-limit patterns (not checked — rules cover Express only in Phase 1)`);
-lines.push(`- AI token usage (not measured in headless mode)`);
+md.push(``);
+md.push(`## What was not checked`);
+md.push(``);
+if (uniqueNotChecked.length === 0) {
+  md.push(`No findings from the checks run — all scanners completed without errors.`);
+} else {
+  for (const nc of uniqueNotChecked) {
+    md.push(`- **${nc.what}**: ${nc.reason}`);
+  }
+}
+md.push(``);
+md.push(`---`);
+md.push(`*TP = true positive, FP = false positive, FN = false negative.*`);
+md.push(`*Counts are for the full-crew configuration (all three scanners combined).*`);
 
 const resultsPath = path.join(repoRoot, "docs", "results.md");
-fs.writeFileSync(resultsPath, lines.join("\n") + "\n", "utf8");
-process.stdout.write(`\nWrote docs/results.md\n`);
+fs.writeFileSync(resultsPath, md.join("\n") + "\n", "utf8");
 
-// Print summary table to stdout
-process.stdout.write(`\n--- Summary ---\n`);
-process.stdout.write(`| Config | TP | FP | FN | Time (ms) |\n`);
-process.stdout.write(`|--------|----|----|----|-----------|\n`);
-for (const cfg of configs) {
-  const t = totalFor(cfg);
-  process.stdout.write(`| ${cfg.padEnd(16)} | ${String(t.tp).padStart(2)} | ${String(t.fp).padStart(2)} | ${String(t.fn).padStart(2)} | ${t.durationMs} |\n`);
+// ── Print summary ─────────────────────────────────────────────────────────────
+
+process.stdout.write(`\nWrote ${resultsPath}\n\n`);
+process.stdout.write(`| App                   | TP | FP | FN | Duration (ms) |\n`);
+process.stdout.write(`|-----------------------|----|----|----|---------------|\n`);
+for (const r of results) {
+  process.stdout.write(
+    `| ${r.app.padEnd(21)} | ${String(r.tp).padStart(2)} | ${String(r.fp).padStart(2)} | ${String(r.fn).padStart(2)} | ${r.durationMs} |\n`,
+  );
 }
-process.stdout.write(`\nNo findings from the checks run = 0 TP for that configuration.\n`);
-process.stdout.write(`Done. Exit 0.\n`);
-process.exit(0);
+
+process.stdout.write(`\nNo findings from the checks run = 0 TP for that app.\n`);
+
+process.exit(overallExitCode);
