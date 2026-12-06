@@ -1,0 +1,120 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { mkdirSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import {
+  loadQuota,
+  saveQuota,
+  recordUsage,
+  getQuotaUsedPct,
+} from '../src/quota.js';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+let tmpDir: string | null = null;
+
+function useTmpDir(): string {
+  tmpDir = join(tmpdir(), `beemo-quota-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  mkdirSync(tmpDir, { recursive: true });
+  return tmpDir;
+}
+
+afterEach(() => {
+  if (tmpDir && existsSync(tmpDir)) {
+    rmSync(tmpDir, { recursive: true, force: true });
+    tmpDir = null;
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+describe('quota', () => {
+  // Test 1: loadQuota returns empty store when file not found
+  it('loadQuota returns empty store when file is absent', () => {
+    const dir = useTmpDir();
+    const store = loadQuota(join(dir, 'quota.json'));
+    expect(store).toEqual({ entries: [] });
+  });
+
+  // Test 2: recordUsage adds a new entry
+  it('recordUsage adds a new entry when provider+model not seen before', () => {
+    const store = recordUsage({ entries: [] }, 'groq', 'llama-3.1-70b', 500);
+    expect(store.entries).toHaveLength(1);
+    expect(store.entries[0]!.provider).toBe('groq');
+    expect(store.entries[0]!.model).toBe('llama-3.1-70b');
+    expect(store.entries[0]!.tokensUsed).toBe(500);
+  });
+
+  // Test 3: recordUsage accumulates tokens for same provider+model
+  it('recordUsage accumulates tokens for the same provider+model', () => {
+    let store = recordUsage({ entries: [] }, 'groq', 'llama-3.1-70b', 500);
+    store = recordUsage(store, 'groq', 'llama-3.1-70b', 300);
+    expect(store.entries).toHaveLength(1);
+    expect(store.entries[0]!.tokensUsed).toBe(800);
+  });
+
+  // Test 4: getQuotaUsedPct returns 0 / 0.5 / 1.0 at the right thresholds
+  it('getQuotaUsedPct returns 0 for missing entry, 0.5 at half limit, 1.0 at or over limit', () => {
+    const empty = { entries: [] };
+    expect(getQuotaUsedPct(empty, 'groq', 'llama-3.1-70b', 100_000)).toBe(0);
+
+    const half = recordUsage({ entries: [] }, 'groq', 'llama-3.1-70b', 50_000);
+    expect(getQuotaUsedPct(half, 'groq', 'llama-3.1-70b', 100_000)).toBeCloseTo(0.5);
+
+    const full = recordUsage({ entries: [] }, 'groq', 'llama-3.1-70b', 100_000);
+    expect(getQuotaUsedPct(full, 'groq', 'llama-3.1-70b', 100_000)).toBe(1.0);
+
+    const over = recordUsage({ entries: [] }, 'groq', 'llama-3.1-70b', 150_000);
+    expect(getQuotaUsedPct(over, 'groq', 'llama-3.1-70b', 100_000)).toBe(1.0);
+  });
+
+  // Test 5: saveQuota writes valid JSON; loadQuota reads it back correctly
+  it('saveQuota writes valid JSON that loadQuota can read back', () => {
+    const dir = useTmpDir();
+    const path = join(dir, 'quota.json');
+
+    let store = recordUsage({ entries: [] }, 'openai', 'gpt-4o-mini', 1200);
+    store = recordUsage(store, 'anthropic', 'claude-haiku-3-5', 800);
+
+    saveQuota(path, store);
+    const loaded = loadQuota(path);
+
+    expect(loaded.entries).toHaveLength(2);
+    const openai = loaded.entries.find((e) => e.provider === 'openai');
+    expect(openai?.tokensUsed).toBe(1200);
+    const anthropic = loaded.entries.find((e) => e.provider === 'anthropic');
+    expect(anthropic?.tokensUsed).toBe(800);
+  });
+
+  // Test 6: quota.json never contains 'key', 'secret', 'token' as a JSON key
+  it('saved quota.json does not contain forbidden top-level JSON keys', () => {
+    const dir = useTmpDir();
+    const path = join(dir, 'quota.json');
+
+    const store = recordUsage({ entries: [] }, 'groq', 'llama-3.1-70b', 100);
+    saveQuota(path, store);
+
+    const raw: string = readFileSync(path, 'utf8');
+    const parsed: unknown = JSON.parse(raw);
+
+    // Collect every key that appears at any depth in the JSON object
+    function collectKeys(value: unknown): string[] {
+      if (typeof value !== 'object' || value === null) return [];
+      const keys = Object.keys(value as Record<string, unknown>);
+      return [
+        ...keys,
+        ...keys.flatMap((k) => collectKeys((value as Record<string, unknown>)[k])),
+      ];
+    }
+
+    const allKeys = collectKeys(parsed);
+    const forbidden = ['key', 'secret', 'token'];
+    for (const f of forbidden) {
+      expect(allKeys, `quota.json must not contain the key "${f}"`).not.toContain(f);
+    }
+  });
+});
