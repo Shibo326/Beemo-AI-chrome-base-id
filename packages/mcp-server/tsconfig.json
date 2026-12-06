@@ -8,6 +8,7 @@
   "include": ["src"],
   "references": [
     { "path": "../schemas" },
-    { "path": "../core" }
+    { "path": "../core" },
+    { "path": "../router" }
   ]
 }

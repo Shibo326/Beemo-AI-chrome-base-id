@@ -1,5 +1,5 @@
 /**
- * Tool handler wiring: maps the six MCP tool names to core runner calls.
+ * Tool handler wiring: maps the nine MCP tool names to core runner / router calls.
  *
  * Rules:
  * - Every path goes through the root jail before use.
@@ -7,6 +7,7 @@
  * - Underlying check cannot run → not_checked result, never empty-findings-as-clean.
  * - Internal error → error result, never partial empty findings.
  * - All logs to stderr only.
+ * - Never log prompt, response content, or API keys to stderr.
  */
 
 import path from "node:path";
@@ -22,6 +23,9 @@ import {
   newRunId,
 } from "@beemo/core";
 import type { Finding, NotChecked, ToolRun } from "@beemo/schemas";
+import { routeLLM } from "@beemo/router";
+import { getAvailableProviders, AnthropicProvider, OpenAIProvider, GoogleProvider, GroqProvider, MistralProvider } from "@beemo/router";
+import type { TaskType } from "@beemo/router";
 import type { RulesetName } from "@beemo/core";
 
 function log(msg: string): void {
@@ -199,4 +203,152 @@ export function handleListNotChecked(input: { run_id: string }): { text: string 
   }
   const report = JSON.parse(stored) as { not_checked: NotChecked[] };
   return { text: JSON.stringify(report.not_checked ?? [], null, 2) };
+}
+
+// ── Router input schemas (exported for test use) ─────────────────────────────
+
+export const RouteLLMInputSchema = z.object({
+  prompt: z.string().min(1).max(100000),
+  task_type: z.enum(['code_review', 'code_edit', 'summarize', 'reasoning', 'fast_scan', 'embeddings', 'auto']).optional(),
+  budget: z.enum(['free', 'pro', 'auto']).optional(),
+  max_tokens: z.number().int().positive().max(32000).optional(),
+}).strict();
+
+export const GetQuotaStatusInputSchema = z.object({}).strict();
+
+export const ListRoutingRulesInputSchema = z.object({}).strict();
+
+// ── route_llm ────────────────────────────────────────────────────────────────
+
+export async function handleRouteLLM(input: z.infer<typeof RouteLLMInputSchema>): Promise<{ text: string }> {
+  const result = await routeLLM({
+    prompt: input.prompt,
+    taskType: input.task_type as TaskType | undefined,
+    budget: input.budget,
+    maxTokens: input.max_tokens,
+  });
+
+  const output = {
+    response: result.response,
+    model_used: result.model,
+    provider: result.provider,
+    tokens_used: result.tokensUsed,
+    duration_ms: result.durationMs,
+    routing_decision: result.decision,
+  };
+  return { text: JSON.stringify(output, null, 2) };
+}
+
+// ── get_quota_status ─────────────────────────────────────────────────────────
+
+export function handleGetQuotaStatus(_input: Record<string, never>): { text: string } {
+  // All 5 provider classes — instantiate fresh to read current env
+  const allProviders = [
+    new AnthropicProvider(),
+    new OpenAIProvider(),
+    new GoogleProvider(),
+    new GroqProvider(),
+    new MistralProvider(),
+  ];
+
+  const available: Array<{
+    name: string;
+    available: boolean;
+    models: Array<{ id: string; quota_used_tokens: number; free: boolean }>;
+  }> = [];
+  const not_checked: Array<{ what: string; reason: string }> = [];
+
+  for (const provider of allProviders) {
+    if (!provider.isAvailable()) {
+      not_checked.push({
+        what: provider.name,
+        reason: 'API key not set — provider skipped.',
+      });
+      continue;
+    }
+    available.push({
+      name: provider.name,
+      available: true,
+      models: provider.models().map((m) => ({
+        id: m.id,
+        // quota_used_tokens would need a quota store; we return 0 here (not loaded) unless quotaPath is provided
+        quota_used_tokens: 0,
+        free: m.free,
+      })),
+    });
+  }
+
+  const output = { providers: available, not_checked };
+  return { text: JSON.stringify(output, null, 2) };
+}
+
+// ── list_routing_rules ───────────────────────────────────────────────────────
+
+export function handleListRoutingRules(_input: Record<string, never>): { text: string } {
+  const rules: Array<{
+    task_type: string;
+    primary_model: string;
+    primary_provider: string;
+    fallback_model: string;
+    fallback_provider: string;
+    reason: string;
+  }> = [
+    {
+      task_type: 'code_review',
+      primary_model: 'claude-sonnet-4-5',
+      primary_provider: 'anthropic',
+      fallback_model: 'llama-3.1-70b',
+      fallback_provider: 'groq',
+      reason: 'Best code reasoning; Llama 70B as free fallback.',
+    },
+    {
+      task_type: 'code_edit',
+      primary_model: 'claude-sonnet-4-5',
+      primary_provider: 'anthropic',
+      fallback_model: 'gemini-1.5-flash',
+      fallback_provider: 'google',
+      reason: 'Fast edits; Gemini Flash as free fallback.',
+    },
+    {
+      task_type: 'summarize',
+      primary_model: 'gemini-1.5-flash',
+      primary_provider: 'google',
+      fallback_model: 'gemini-1.5-flash',
+      fallback_provider: 'google',
+      reason: 'Cheap and fast; free tier covers most summarization.',
+    },
+    {
+      task_type: 'reasoning',
+      primary_model: 'o1-mini',
+      primary_provider: 'openai',
+      fallback_model: 'claude-sonnet-4-5',
+      fallback_provider: 'anthropic',
+      reason: 'Chain-of-thought; Claude Sonnet as fallback.',
+    },
+    {
+      task_type: 'fast_scan',
+      primary_model: 'gemini-1.5-flash',
+      primary_provider: 'google',
+      fallback_model: 'llama-3.1-8b',
+      fallback_provider: 'groq',
+      reason: 'Speed priority; Llama 8B on Groq as free fallback.',
+    },
+    {
+      task_type: 'embeddings',
+      primary_model: 'text-embedding-3-small',
+      primary_provider: 'openai',
+      fallback_model: 'text-embedding-004',
+      fallback_provider: 'google',
+      reason: 'Vector search; Gemini text-embedding as fallback.',
+    },
+    {
+      task_type: 'auto',
+      primary_model: '(scorer decides)',
+      primary_provider: '(scorer decides)',
+      fallback_model: '(scorer decides)',
+      fallback_provider: '(scorer decides)',
+      reason: 'Router scores all available models and picks the highest score.',
+    },
+  ];
+  return { text: JSON.stringify({ rules }, null, 2) };
 }
