@@ -1,5 +1,7 @@
 # Beemo Crew — Read-only security crew for AI-built projects
 
+`.kiro/agents/` in this repository is a developer workspace. Users install the product crew from `plugin/`, which ships only the three read-only product agents.
+
 Beemo Crew is a Kiro plugin that watches your project while you build with AI. It runs deterministic scanners (Gitleaks, Opengrep, npm audit), then routes findings through AI sub-agents that explain and prioritize them in plain language. The crew never edits your files, never sends data off your machine, and reports honestly: if a check could not run it says so, and an empty list never means "clear".
 
 **Core principles**
