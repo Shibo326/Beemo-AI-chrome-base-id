@@ -4,6 +4,7 @@ tools/bin/
 tools/
 dist/
 build/
+plugin/
 scripts/dist/
 scripts/out/
 .env

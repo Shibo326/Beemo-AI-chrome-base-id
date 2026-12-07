@@ -15,7 +15,8 @@
     "run-testset": "node scripts/out/run-testset.js",
     "validate-reports": "node scripts/out/validate-reports.js",
     "setup-keys": "npx tsx scripts/setup-keys.ts",
-    "verify:fresh": "node scripts/verify-fresh-clone.mjs"
+    "verify:fresh": "node scripts/verify-fresh-clone.mjs",
+    "package-plugin": "node scripts/package-plugin.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
