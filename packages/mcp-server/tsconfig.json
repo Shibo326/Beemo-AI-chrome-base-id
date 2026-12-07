@@ -4,6 +4,7 @@
     "rootDir": "src",
     "outDir": "dist",
     "types": ["node"],
+    "incremental": true,
     "tsBuildInfoFile": "./dist/.tsbuildinfo"
   },
   "include": ["src"],
