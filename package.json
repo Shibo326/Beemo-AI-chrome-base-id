@@ -14,7 +14,8 @@
     "fetch-tools": "node scripts/out/fetch-tools.js",
     "run-testset": "node scripts/out/run-testset.js",
     "validate-reports": "node scripts/out/validate-reports.js",
-    "setup-keys": "npx tsx scripts/setup-keys.ts"
+    "setup-keys": "npx tsx scripts/setup-keys.ts",
+    "verify:fresh": "node scripts/verify-fresh-clone.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
