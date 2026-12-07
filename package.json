@@ -9,7 +9,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build -w packages/schemas && npm run build -w packages/core && npm run build -w packages/mcp-server && npm run build -w packages/router && tsc -p scripts/tsconfig.json",
+    "build": "npm run build -w packages/schemas && npm run build -w packages/core && npm run build -w packages/router && npm run build -w packages/mcp-server && tsc -p scripts/tsconfig.json",
     "test": "vitest run",
     "fetch-tools": "node scripts/out/fetch-tools.js",
     "run-testset": "node scripts/out/run-testset.js",
