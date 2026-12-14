@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-20261205-170000",
+  "started_at": "2026-12-05T17:00:00Z",
+  "finished_at": "2026-12-05T17:01:24Z",
+  "root": ".",
+  "tools_run": [
+    {
+      "tool": "gitleaks",
+      "version": "8.30.1",
+      "duration_ms": 9400,
+      "exit": 1
+    },
+    {
+      "tool": "opengrep",
+      "version": "2.0.0",
+      "duration_ms": 21000,
+      "exit": 0
+    },
+    {
+      "tool": "npm-audit",
+      "version": "10.9.0",
+      "duration_ms": 6800,
+      "exit": 0
+    }
+  ],
+  "not_checked": [
+    {
+      "what": "node_modules directory",
+      "reason": "skipped by root jail policy (dependency manifests are checked instead)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "f-001",
+      "run_id": "run-20261205-170000",
+      "tool": "gitleaks",
+      "rule_id": "generic-api-key",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "high",
+      "file": "testset/app-01-secrets/config.js",
+      "line": 4,
+      "message": "Hardcoded API key candidate in source",
+      "evidence": {
+        "excerpt": "const apiKey = \"FAKE-SYNTHETIC-KEY-0001\";",
+        "repro": "gitleaks dir testset/app-01-secrets --report-format json"
+      },
+      "status": "open"
+    },
+    {
+      "id": "f-002",
+      "run_id": "run-20261205-170000",
+      "tool": "gitleaks",
+      "rule_id": "aws-access-token",
+      "category": "secrets",
+      "severity": "critical",
+      "confidence": "medium",
+      "file": "testset/app-01-secrets/.env.example",
+      "line": 2,
+      "message": "AWS access key pattern committed to a tracked file",
+      "evidence": {
+        "excerpt": "AWS_SECRET_ACCESS_KEY=FAKE-SYNTHETIC-SECRET-0002",
+        "repro": "gitleaks dir testset/app-01-secrets --report-format json"
+      },
+      "status": "open"
+    },
+    {
+      "id": "f-003",
+      "run_id": "run-20261205-170000",
+      "tool": "opengrep",
+      "rule_id": "no-auth-admin-route",
+      "category": "auth",
+      "severity": "high",
+      "confidence": "high",
+      "file": "testset/app-02-no-auth/routes/admin.js",
+      "line": 12,
+      "message": "Admin route registered without auth middleware",
+      "evidence": {
+        "excerpt": "router.post('/admin/users', createUser);",
+        "repro": "opengrep scan --config rules/no-auth-admin-route.yaml --json testset/app-02-no-auth"
+      },
+      "status": "open"
+    },
+    {
+      "id": "f-004",
+      "run_id": "run-20261205-170000",
+      "tool": "opengrep",
+      "rule_id": "no-rate-limit-login",
+      "category": "rate_limit",
+      "severity": "high",
+      "confidence": "high",
+      "file": "testset/app-03-no-rate-limit/routes/login.js",
+      "line": 8,
+      "message": "Login route has no rate limiting",
+      "evidence": {
+        "excerpt": "router.post('/login', handleLogin);",
+        "repro": "opengrep scan --config rules/no-rate-limit.yaml --json testset/app-03-no-rate-limit"
+      },
+      "status": "open"
+    },
+    {
+      "id": "f-005",
+      "run_id": "run-20261205-170000",
+      "tool": "npm-audit",
+      "rule_id": "npm-advisory",
+      "category": "dependency",
+      "severity": "medium",
+      "confidence": "high",
+      "file": "testset/app-04-vuln-dependency/package.json",
+      "line": 14,
+      "message": "Dependency carries a known advisory (prototype pollution)",
+      "evidence": {
+        "excerpt": "\"lodash\": \"4.17.4\"",
+        "repro": "npm audit --json --prefix testset/app-04-vuln-dependency"
+      },
+      "status": "open"
+    },
+    {
+      "id": "f-006",
+      "run_id": "run-20261205-170000",
+      "tool": "opengrep",
+      "rule_id": "cors-wildcard",
+      "category": "config",
+      "severity": "medium",
+      "confidence": "medium",
+      "file": "testset/app-02-no-auth/server.js",
+      "line": 9,
+      "message": "CORS policy allows all origins",
+      "evidence": {
+        "excerpt": "app.use(cors({ origin: '*' }));",
+        "repro": "opengrep scan --config rules/cors-wildcard.yaml --json testset/app-02-no-auth"
+      },
+      "status": "open"
+    },
+    {
+      "id": "f-007",
+      "run_id": "run-20261205-170000",
+      "tool": "opengrep",
+      "rule_id": "missing-helmet",
+      "category": "auth",
+      "severity": "low",
+      "confidence": "medium",
+      "file": "testset/app-03-no-rate-limit/server.js",
+      "line": 3,
+      "message": "No security-headers middleware configured",
+      "evidence": {
+        "excerpt": "const express = require('express');",
+        "repro": "opengrep scan --config rules/missing-helmet.yaml --json testset/app-03-no-rate-limit"
+      },
+      "status": "open"
+    },
+    {
+      "id": "f-008",
+      "run_id": "run-20261205-170000",
+      "tool": "opengrep",
+      "rule_id": "verbose-logging",
+      "category": "config",
+      "severity": "low",
+      "confidence": "low",
+      "file": "testset/app-02-no-auth/server.js",
+      "line": 21,
+      "message": "Verbose request logging may write request data to logs",
+      "evidence": {
+        "excerpt": "app.use(morgan('dev'));",
+        "repro": "opengrep scan --config rules/verbose-logging.yaml --json testset/app-02-no-auth"
+      },
+      "status": "open"
+    },
+    {
+      "id": "f-009",
+      "run_id": "run-20261205-170000",
+      "tool": "npm-audit",
+      "rule_id": "npm-outdated",
+      "category": "dependency",
+      "severity": "info",
+      "confidence": "low",
+      "file": "testset/app-05-clean/package.json",
+      "line": 11,
+      "message": "Minor version behind for one dependency (no advisory)",
+      "evidence": {
+        "excerpt": "\"express\": \"4.18.0\"",
+        "repro": "npm audit --json --prefix testset/app-05-clean"
+      },
+      "status": "open"
+    }
+  ],
+  "summary": {
+    "critical": 2,
+    "high": 2,
+    "medium": 2,
+    "low": 2,
+    "info": 1
+  }
+}

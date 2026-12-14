@@ -1,0 +1,29 @@
+{
+  "id": "FEAT-001",
+  "type": "chore",
+  "description": "B1 repo skeleton + decisions (contract build step B1). Create the npm-workspaces monorepo (packages/schemas, packages/core, packages/mcp-server), establish build/test commands, record all B1 decisions in docs/decisions.md from verify.md citations, write LICENSE as UNDECIDED, and create docs/license-table.md.",
+  "status": "completed",
+  "steps": [
+    "git checkout master; git checkout -b feature/b1-skeleton (from repo root d:\\programming\\BEEMO Chrome base ide)",
+    "Create root package.json: private, \"type\": \"module\", workspaces [\"packages/*\"], scripts: build (build workspaces in order schemas -> core -> mcp-server), test (vitest run), fetch-tools placeholder. Add engines node >=20.",
+    "Create tsconfig.base.json: strict true, noImplicitAny, target ES2022, module NodeNext, moduleResolution NodeNext, declaration true, outDir dist. Each package extends it.",
+    "Create packages/schemas, packages/core, packages/mcp-server: each package.json (name @beemo/schemas|core|mcp-server, type module, build script 'tsc -p .' or tsc -b), tsconfig.json, src/index.ts stub exporting a version constant so everything compiles.",
+    "Create root vitest.config.ts running over packages/*/test.",
+    "Install pinned deps: @modelcontextprotocol/server@2.4.0, zod@4.6.7. Choose exact pins (published >14 days, license listed, no telemetry) for typescript, vitest, @types/node; record every pin with its publish date and license in docs/decisions.md citing .agents/tasks/backend-build/verify.md.",
+    "Write LICENSE with content 'UNDECIDED (see docs/license-table.md)' — never pick a license.",
+    "Create docs/license-table.md: gitleaks v8.30.1 = MIT (source: github.com/gitleaks/gitleaks license API), Opengrep v2.0.0 = LGPL-2.1, @modelcontextprotocol/server@2.4.0 = license from npm registry metadata, zod and remaining deps filled with license + source URL. No tool marked unchecked.",
+    "Append B1 decision lines to docs/decisions.md (append-only, dated): MCP SDK = v2 line @modelcontextprotocol/server@2.4.0; zod@4.6.7; gitleaks binary v8.30.1; Opengrep v2.0.0 (chosen over Semgrep: no telemetry code, Windows binary); CLI vs IDE = IDE-first, no hooks (verify.md confirms agent-file hooks are CLI-only); working name 'BEEMO Crew' provisional; LICENSE UNDECIDED.",
+    "Create README.md stub (what the plugin is, honest wording, links to contract).",
+    "Commit with 'chore: add monorepo skeleton and B1 decisions', merge: git checkout master; git merge --no-ff feature/b1-skeleton -m \"merge: B1 skeleton and decisions\". Never push."
+  ],
+  "acceptance_criteria": [
+    "npm install && npm run build exits 0 (all three packages compile)",
+    "npm test exits 0 (vitest runs with no test files, clean output)",
+    "docs/decisions.md contains dated B1 lines for the SDK line, zod, gitleaks, opengrep, IDE-first/no-hooks, working name, LICENSE UNDECIDED",
+    "LICENSE file contains UNDECIDED, no license choice",
+    "docs/license-table.md lists every installed dependency and both scanner tools with license and source"
+  ],
+  "verification": ["npm install", "npm run build", "npm test", "git log --oneline -3 (conventional commit present)"],
+  "blocked_reason": null,
+  "findings": "B1 done. Merge commit f73c1a7 on master; feature branch fd2729f (feature/b1-skeleton, not deleted). npm install / npm run build / npm test all exit 0 (vitest 3/3). Verified pins (registry.npmjs.org, 2026-12-05): typescript 7.0.2 (2026-07-08, Apache-2.0), vitest 5.1.1 (2026-11-18, MIT), @types/node 26.6.6 (2026-10-28, MIT), @modelcontextprotocol/server 2.4.0 (2026-10-23, Apache-2.0), zod 4.6.7 (2026-10-12, MIT); vitest 5.1.2 (2026-11-25) and @types/node 26.6.8+ (2026-11-25) FAIL the >14-day rule, do not bump. @modelcontextprotocol/inspector@2.16.0 (2026-11-18) license is 'SEE LICENSE IN LICENSE' (MIT-to-Apache-2.0 transition). Build script order: schemas -> core -> mcp-server via 'npm run build -w packages/<name>'; workspace deps use '@beemo/schemas': '*'. Package build is 'tsc -p .'; tsconfigs extend ../../tsconfig.base.json (strict, ES2022, NodeNext, declaration, outDir dist). Cross-package imports will need explicit .js extensions under NodeNext ESM (relevant from B2/C0). fetch-tools root script is a stderr placeholder until B3; tools/ added to .gitignore. CAUTION for the frontend step: the frontend's uncommitted F2 line in docs/decisions.md and its rows in docs/license-table.md were already in the working tree and got committed inside the B1 commit (shared worktree, no conflict; their file diffs are now clean). Frontend app files under apps/ remain untracked and untouched by backend."
+}

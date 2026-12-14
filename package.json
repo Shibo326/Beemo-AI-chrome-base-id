@@ -1,0 +1,32 @@
+{
+  "name": "beemo-crew-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w packages/schemas && npm run build -w packages/core && npm run build -w packages/mcp-server && npm run build -w packages/router && tsc -p scripts/tsconfig.json",
+    "test": "vitest run",
+    "fetch-tools": "node scripts/out/fetch-tools.js",
+    "run-testset": "node scripts/out/run-testset.js",
+    "validate-reports": "node scripts/out/validate-reports.js",
+    "setup-keys": "npx tsx scripts/setup-keys.ts",
+    "beemo": "npx tsx scripts/beemo.ts",
+    "baseline": "npx tsx scripts/baseline.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "express": "5.1.0",
+    "lodash": "4.17.15",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

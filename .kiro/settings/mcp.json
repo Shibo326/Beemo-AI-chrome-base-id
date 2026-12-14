@@ -1,0 +1,25 @@
+﻿{
+  "mcpServers": {
+    "crew-tools": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"],
+      "env": {
+        "CREW_ROOT": "${workspaceFolder}",
+        "GITLEAKS_BIN": "${workspaceFolder}/tools/bin/gitleaks.exe",
+        "OPENGREP_BIN": "${workspaceFolder}/tools/bin/opengrep/opengrep.exe",
+        "ANTHROPIC_API_KEY": "${env:ANTHROPIC_API_KEY}",
+        "OPENAI_API_KEY": "${env:OPENAI_API_KEY}",
+        "GEMINI_API_KEY": "${env:GEMINI_API_KEY}",
+        "GROQ_API_KEY": "${env:GROQ_API_KEY}",
+        "MISTRAL_API_KEY": "${env:MISTRAL_API_KEY}",
+        "ROUTER_BUDGET_MODE": "${env:ROUTER_BUDGET_MODE}",
+        "ROUTER_WEIGHT_QUALITY": "${env:ROUTER_WEIGHT_QUALITY}",
+        "ROUTER_WEIGHT_SPEED": "${env:ROUTER_WEIGHT_SPEED}",
+        "ROUTER_WEIGHT_COST": "${env:ROUTER_WEIGHT_COST}",
+        "ROUTER_WEIGHT_QUOTA": "${env:ROUTER_WEIGHT_QUOTA}"
+      },
+      "timeout": 60000,
+      "requestTimeout": 130000
+    }
+  }
+}

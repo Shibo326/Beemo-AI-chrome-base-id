@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-007",
+  "type": "feat",
+  "description": "B7 super-bot + report writer (contract build step B7; requires FEAT-006). The super-bot agent that routes to security and api, and the core run orchestration + report writer producing validated report.json and report.md with Checked and Not checked before findings.",
+  "status": "completed",
+  "steps": [
+    "git checkout main; git checkout -b feature/b7-superbot",
+    ".kiro/agents/super-bot.json: same shape as security/api but subagent capability NOT denied (needed for routing); fs_write and shell stay denied.",
+    ".kiro/agents/prompts/super-bot.md: orchestration flow, fail-closed, honest wording, cite finding ids, single report per run.",
+    "packages/core/src/report/writer.ts: validate Report schema before writing (fail closed); write .crew/reports/<run_id>/report.json and report.md; readReport/readReportMarkdown for disk retrieval.",
+    "packages/core/src/report/markdown.ts: Checked > Not checked > Findings ordering; honest zero-finding wording; forbidden wording checked at write time.",
+    "packages/core/src/scanners/opengrep.ts: Redactor applied to extra.lines excerpt before it leaves the scanner.",
+    "packages/mcp-server/src/tools.ts: persistReport writes to disk after every scan; get_report/list_not_checked fall back to disk on cache miss.",
+    "packages/core/test/report.test.ts: schema validation, planted key absent, markdown ordering, honest wording, round-trip read, integration scan.",
+    "Commit and merge to main."
+  ],
+  "acceptance_criteria": [
+    "One report per run in .crew/reports/<run_id>/ with report.json passing schema validation and report.md listing Checked and Not checked before findings",
+    "A report that fails schema validation is never written",
+    "Zero-finding output uses the honest 'No findings from the checks run' wording with checked/not-checked lists",
+    "The planted key value appears in no report file"
+  ],
+  "verification": ["npm run build", "npm test -- packages/core"],
+  "blocked_reason": null,
+  "findings": "B7 done. Merge commit 62471e9 on main ('merge: FEAT-007'). Verification: npm run build (exit 0), npm test (119/119, 15 files). Files: packages/core/src/report/writer.ts (writeReport: validates then writes; fail-closed — invalid never written; readReport/readReportMarkdown for disk reads), packages/core/src/report/markdown.ts (renderMarkdown: Checked > Not checked > Findings; honest zero-finding wording; forbidden word check at write time), packages/core/src/scanners/opengrep.ts (Redactor applied to extra.lines excerpt — prevents planted key appearing in evidence), packages/mcp-server/src/tools.ts (persistReport writes to disk; handleGetReport/handleListNotChecked fall back to disk), .kiro/agents/super-bot.json (subagent NOT denied, fs_write+shell denied), .kiro/agents/prompts/super-bot.md (orchestration flow + all crew rules). NOTE for B8: safety layer tests (injection resistance, redaction tests for .env contents, root jail edge cases) are next. The concurrent agent created feature/b8-safety before this step ran — the FEAT-007 commit landed there; that branch was merged to main as merge: FEAT-007."
+}

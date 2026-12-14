@@ -1,0 +1,66 @@
+{
+  "answer_key_version": "1.0.0",
+  "notes": "Every planted hole in the Beemo Crew test set. app-05-clean is the control and has zero holes. All planted secrets are synthetic fakes. Line ranges are 1-based inclusive and refer to the file as committed.",
+  "holes": [
+    {
+      "app": "app-01-secrets",
+      "category": "secrets",
+      "file": "config.js",
+      "line_start": 2,
+      "line_end": 2,
+      "expected_tool": "gitleaks",
+      "expected_rule": "generic-api-key",
+      "description": "Hardcoded API key in config module (synthetic fake value)."
+    },
+    {
+      "app": "app-01-secrets",
+      "category": "secrets",
+      "file": ".env",
+      "line_start": 2,
+      "line_end": 2,
+      "expected_tool": "gitleaks",
+      "expected_rule": "generic-api-key",
+      "description": "Synthetic fake API token committed in a .env file (force-added; value is fake)."
+    },
+    {
+      "app": "app-01-secrets",
+      "category": "config",
+      "file": "config.js",
+      "line_start": 2,
+      "line_end": 2,
+      "expected_tool": "opengrep",
+      "expected_rule": "hardcoded-credentials-in-config",
+      "description": "Credential embedded directly in a config/source file instead of an environment variable."
+    },
+    {
+      "app": "app-02-no-auth",
+      "category": "auth",
+      "file": "routes/admin.js",
+      "line_start": 6,
+      "line_end": 16,
+      "expected_tool": "opengrep",
+      "expected_rule": "no-auth-route-handler",
+      "description": "Admin route handlers (GET /users, POST /settings, DELETE /users/:id) mounted with no auth middleware."
+    },
+    {
+      "app": "app-03-no-rate-limit",
+      "category": "rate_limit",
+      "file": "routes/login.js",
+      "line_start": 6,
+      "line_end": 13,
+      "expected_tool": "opengrep",
+      "expected_rule": "no-rate-limit-sensitive-endpoint",
+      "description": "POST /login credential endpoint with no rate limiting middleware."
+    },
+    {
+      "app": "app-04-vuln-dependency",
+      "category": "dependency",
+      "file": "package.json",
+      "line_start": 11,
+      "line_end": 11,
+      "expected_tool": "npm-audit",
+      "expected_rule": "GHSA-29mw-wpgm-hmrw",
+      "description": "lodash pinned at 4.17.15; published advisory GHSA-29mw-wpgm-hmrw (CVE-2020-8203, prototype pollution, high; fixed in 4.17.19)."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "FEAT-009",
+  "type": "feat",
+  "description": "B9 metrics scripts + results.md (contract build step B9; requires FEAT-005, FEAT-007, FEAT-008). validate-reports.ts, run-testset.ts comparing Gitleaks alone vs our rules alone vs full crew, and docs/results.md.",
+  "status": "completed",
+  "steps": [
+    "git checkout main; git checkout -b feature/b9-metrics",
+    "scripts/validate-reports.ts: validates Report schema + summary counts + forbidden wording in report.md; exits 0 all pass, 1 on any failure.",
+    "scripts/run-testset.ts: 3 configs × 5 apps, scores TP/FP/FN vs answer-key, writes docs/results.md.",
+    "scripts/tsconfig.json: compiles scripts to scripts/out/.",
+    "package.json: run-testset and validate-reports scripts added.",
+    "Commit and merge to main."
+  ],
+  "acceptance_criteria": [
+    "node scripts/out/run-testset.js exits 0 and docs/results.md contains TP/FP/FN and run time for gitleaks-alone, rules-alone, and full crew",
+    "node scripts/out/validate-reports.js exits 0 on the generated reports",
+    "No forbidden wording appears in docs/results.md"
+  ],
+  "verification": ["npm run build", "node scripts/out/run-testset.js", "node scripts/out/validate-reports.js", "npm test"],
+  "blocked_reason": null,
+  "findings": "B9 done. Merge commit bc6abc1 on main ('merge: FEAT-009'). Verification: npm run build (exit 0), node scripts/out/run-testset.js (exit 0, docs/results.md written, 3-config × 5-app table), node scripts/out/validate-reports.js (exit 0, 38 files passed including all .crew/reports/ output), npm test (132/132, 16 files). Notes: npm ENOENT in testset (npm not on PATH in app dirs — fn counted for app-04 npm-audit hole, documented in results.md not_checked); JSDoc glob */ issue fixed in script comments; exports.default condition added to @beemo/schemas and @beemo/core for CJS compat with tsx/esbuild; scripts tsconfig uses rootDir='.' outDir='out' so compiled path is scripts/out/<script>.js and repoRoot = __dirname + '../..' (two levels up from scripts/out/). Results summary: gitleaks-alone tp=0 fp=0 fn=2; rules-alone tp=3 fp=4 fn=0; full-crew tp=3 fp=4 fn=3 (fn includes gitleaks misses and npm-audit not running). FPs are from rules matching non-hole code (confidence medium — documented). docs/results.md committed."
+}

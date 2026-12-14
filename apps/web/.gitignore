@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.vite/
+/.f2-chrome-profile/
+/.f2-preview.png
