@@ -13,6 +13,9 @@ scripts/out/
 *.key
 .DS_Store
 
+# Beemo baseline (accepted findings — per-user, not committed)
+.beemo/
+
 # Agent working directories and logs
 .agents/*.log
 .agents/*.txt

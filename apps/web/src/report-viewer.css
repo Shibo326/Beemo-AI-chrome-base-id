@@ -180,3 +180,37 @@
   .report-severity, .report-category { border-color: #b9c3d0 !important; }
   a { color: #142033 !important; text-decoration: none !important; }
 }
+
+
+/* -- Diff / compare view ------------------------------------------------ */
+.report-diff { display: grid; gap: 14px; }
+.diff-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.diff-slot { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.diff-slot.is-dragging { border-color: var(--teal); background: var(--teal-soft); }
+.diff-slot h2 { margin: 0 0 5px; font-size: 15px; font-weight: 650; }
+.diff-slot p { margin: 0 0 12px; color: var(--ink-muted); font-size: 12px; }
+.diff-slot-loaded { margin-top: 10px; display: grid; gap: 7px; }
+.diff-slot-summary { display: grid; gap: 5px; }
+.diff-slot-run-id { margin: 0; font-size: 10px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.diff-slot-run-id code { font-family: "Cascadia Code", Consolas, monospace; color: var(--ink); }
+.diff-slot-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; font-size: 10px; color: var(--ink-muted); }
+.diff-slot-sev { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 12px; }
+.diff-slot-sev strong { color: var(--ink); }
+.diff-slot-sev-critical strong, .diff-slot-sev-high strong { color: var(--critical); }
+.diff-slot-sev-medium strong { color: var(--medium); }
+.diff-slot-sev-low strong { color: var(--teal); }
+.diff-slot-sev-info strong { color: var(--blue); }
+.diff-slot-clear { align-self: start; min-height: 32px; padding: 0 10px; font-size: 10px; }
+.diff-result { display: grid; gap: 10px; }
+.diff-section { padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.diff-section-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.diff-section-heading h3 { margin: 0; font-size: 14px; font-weight: 650; }
+.diff-label { color: var(--ink-muted); font-size: 10px; }
+.diff-badge { padding: 3px 8px; border-radius: 12px; font-size: 10px; font-weight: 700; }
+.diff-badge-regression { background: color-mix(in srgb, var(--critical) 15%, transparent); color: var(--critical); }
+.diff-badge-fix { background: var(--teal-soft); color: var(--teal); }
+.diff-badge-unchanged { background: var(--surface-soft); color: var(--ink-muted); }
+.diff-finding-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 9px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 11px; }
+.diff-finding-row code { font-family: "Cascadia Code", Consolas, monospace; font-size: 10px; color: var(--ink-muted); }
+.diff-no-items { margin: 0; color: var(--ink-muted); font-size: 12px; font-style: italic; }
+@media (max-width: 680px) { .diff-slots { grid-template-columns: minmax(0, 1fr); } }

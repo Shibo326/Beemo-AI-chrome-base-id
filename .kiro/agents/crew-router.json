@@ -1,0 +1,40 @@
+{
+  "name": "crew-router",
+  "description": "Routes any AI task to the best available LLM across Claude, GPT, Gemini, Groq, and Mistral. Maximizes free-tier quota, falls back gracefully, and explains every routing decision. Set API keys in .env.",
+  "prompt": "file://./prompts/crew-router.md",
+  "tools": ["@crew-tools"],
+  "excludedTools": ["@builtin"],
+  "includeMcpJson": false,
+  "includePowers": false,
+  "mcpServers": {
+    "crew-tools": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"],
+      "env": {
+        "CREW_ROOT": "$CREW_ROOT",
+        "GITLEAKS_BIN": "$GITLEAKS_BIN",
+        "OPENGREP_BIN": "$OPENGREP_BIN",
+        "ANTHROPIC_API_KEY": "$ANTHROPIC_API_KEY",
+        "OPENAI_API_KEY": "$OPENAI_API_KEY",
+        "GEMINI_API_KEY": "$GEMINI_API_KEY",
+        "GROQ_API_KEY": "$GROQ_API_KEY",
+        "MISTRAL_API_KEY": "$MISTRAL_API_KEY",
+        "ROUTER_BUDGET_MODE": "$ROUTER_BUDGET_MODE",
+        "ROUTER_WEIGHT_QUALITY": "$ROUTER_WEIGHT_QUALITY",
+        "ROUTER_WEIGHT_SPEED": "$ROUTER_WEIGHT_SPEED",
+        "ROUTER_WEIGHT_COST": "$ROUTER_WEIGHT_COST",
+        "ROUTER_WEIGHT_QUOTA": "$ROUTER_WEIGHT_QUOTA"
+      },
+      "timeout": 60000,
+      "requestTimeout": 130000
+    }
+  },
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "effect": "deny" },
+      { "capability": "shell", "effect": "deny" },
+      { "capability": "subagent", "effect": "deny" }
+    ]
+  },
+  "model": "claude-sonnet-4.6"
+}

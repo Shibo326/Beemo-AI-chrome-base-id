@@ -152,13 +152,16 @@ afterAll(() => {
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 describe("MCP server: headless JSON-RPC", () => {
-  it("(a) tools/list returns exactly 6 tools", async () => {
+  it("(a) tools/list returns exactly 9 tools", async () => {
     const tools = await client.listTools();
-    expect(tools).toHaveLength(6);
+    expect(tools).toHaveLength(9);
     const names = tools.map((t) => t.name).sort();
     expect(names).toEqual([
+      "get_quota_status",
       "get_report",
       "list_not_checked",
+      "list_routing_rules",
+      "route_llm",
       "run_all",
       "scan_code_rules",
       "scan_dependencies",

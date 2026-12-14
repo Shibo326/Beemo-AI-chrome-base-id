@@ -27,6 +27,7 @@ const CATEGORY_LABELS: Record<ReportData['findings'][number]['category'], string
 };
 type SeverityFilter = 'all' | ReportData['findings'][number]['severity'];
 type CategoryFilter = 'all' | ReportData['findings'][number]['category'];
+type FileFilter = 'all' | string;
 type LoadedReport = { name: string; report: ReportData };
 type LoadError = { message: string; issues: string[] };
 
@@ -173,6 +174,26 @@ function NotCheckedSection({ report }: { report: ReportData }) {
   );
 }
 
+function useUrlFilters() {
+  const params = new URLSearchParams(window.location.search);
+  const initialSeverity = (params.get('sev') ?? 'all') as SeverityFilter;
+  const initialCategory = (params.get('cat') ?? 'all') as CategoryFilter;
+  const initialFile = (params.get('file') ?? 'all') as FileFilter;
+  const initialPage = Math.max(1, parseInt(params.get('page') ?? '1', 10));
+
+  const pushParams = (severity: SeverityFilter, category: CategoryFilter, file: FileFilter, page: number) => {
+    const next = new URLSearchParams();
+    if (severity !== 'all') next.set('sev', severity);
+    if (category !== 'all') next.set('cat', category);
+    if (file !== 'all') next.set('file', file);
+    if (page !== 1) next.set('page', String(page));
+    const search = next.toString();
+    window.history.replaceState(null, '', search ? '?' + search : window.location.pathname);
+  };
+
+  return { initialSeverity, initialCategory, initialFile, initialPage, pushParams };
+}
+
 function FindingCard({ finding, onCopy }: { finding: FindingData; onCopy: (finding: FindingData) => void }) {
   return (
     <article className="report-finding">
@@ -203,17 +224,25 @@ function FindingCard({ finding, onCopy }: { finding: FindingData; onCopy: (findi
 }
 
 function FindingsSection({ report }: { report: ReportData }) {
-  const [severity, setSeverity] = useState<SeverityFilter>('all');
-  const [category, setCategory] = useState<CategoryFilter>('all');
-  const [page, setPage] = useState(1);
+  const { initialSeverity, initialCategory, initialFile, initialPage, pushParams } = useUrlFilters();
+  const [severity, setSeverity] = useState<SeverityFilter>(initialSeverity);
+  const [category, setCategory] = useState<CategoryFilter>(initialCategory);
+  const [file, setFile] = useState<FileFilter>(initialFile);
+  const [page, setPage] = useState(initialPage);
   const [copyStatus, setCopyStatus] = useState('');
   const [printAllFindings, setPrintAllFindings] = useState(false);
+
+  const fileOptions = useMemo(() => {
+    const unique = Array.from(new Set(report.findings.map((f) => f.file)));
+    return unique.slice().sort((a, b) => a.localeCompare(b));
+  }, [report.findings]);
 
   const filtered = useMemo(() => report.findings
     .filter((finding) => severity === 'all' || finding.severity === severity)
     .filter((finding) => category === 'all' || finding.category === category)
+    .filter((finding) => file === 'all' || finding.file === file)
     .slice()
-    .sort((left, right) => SEVERITY_ORDER[left.severity] - SEVERITY_ORDER[right.severity]), [report.findings, severity, category]);
+    .sort((left, right) => SEVERITY_ORDER[left.severity] - SEVERITY_ORDER[right.severity]), [report.findings, severity, category, file]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const visibleFindings = printAllFindings ? filtered : pageItems;
@@ -228,6 +257,10 @@ function FindingsSection({ report }: { report: ReportData }) {
       window.removeEventListener('afterprint', restoreScreenView);
     };
   }, []);
+
+  useEffect(() => {
+    pushParams(severity, category, file, page);
+  }, [severity, category, file, page]);
 
   const copy = async (finding: FindingData) => {
     try {
@@ -247,7 +280,7 @@ function FindingsSection({ report }: { report: ReportData }) {
         <span className="report-count-pill">{report.findings.length} total</span>
       </div>
       {report.findings.length === 0 ? <p className="report-no-items">Finding details appear here when the report contains findings.</p> : <>
-        {(severity !== 'all' || category !== 'all') && <p className="report-print-note">Printed findings are limited to: {severity === 'all' ? 'all severities' : labelSeverity(severity)} / {category === 'all' ? 'all categories' : CATEGORY_LABELS[category]}.</p>}
+        {(severity !== 'all' || category !== 'all' || file !== 'all') && <p className="report-print-note">Printed findings are limited to: {severity === 'all' ? 'all severities' : labelSeverity(severity)} / {category === 'all' ? 'all categories' : CATEGORY_LABELS[category]} / {file === 'all' ? 'all files' : file}.</p>}
         <div className="report-filters">
           <label>Severity<select value={severity} onChange={(event) => { setSeverity(event.currentTarget.value as SeverityFilter); setPage(1); }}>
             <option value="all">All severities</option>
@@ -256,6 +289,10 @@ function FindingsSection({ report }: { report: ReportData }) {
           <label>Category<select value={category} onChange={(event) => { setCategory(event.currentTarget.value as CategoryFilter); setPage(1); }}>
             <option value="all">All categories</option>
             {Category.options.map((item) => <option value={item} key={item}>{CATEGORY_LABELS[item]}</option>)}
+          </select></label>
+          <label>File<select value={file} onChange={(event) => { setFile(event.currentTarget.value as FileFilter); setPage(1); }}>
+            <option value="all">All files</option>
+            {fileOptions.map((item) => <option value={item} key={item}>{item}</option>)}
           </select></label>
           <span>{filtered.length} match{filtered.length === 1 ? '' : 'es'} · Sorted by severity</span>
         </div>
@@ -285,6 +322,247 @@ function ReportResult({ loaded }: { loaded: LoadedReport }) {
     <NotCheckedSection report={report} />
     <FindingsSection report={report} />
   </div>;
+}
+
+function findingKey(f: FindingData): string {
+  return `${f.rule_id}\0${f.file}\0${f.line ?? 0}`;
+}
+
+function SlotSummary({ report }: { report: ReportData }) {
+  return (
+    <div className="diff-slot-summary">
+      <p className="diff-slot-run-id"><code>{report.run_id}</code></p>
+      <div className="diff-slot-counts">
+        <span>{report.findings.length} finding{report.findings.length === 1 ? '' : 's'}</span>
+        {Severity.options.map((sev) =>
+          report.summary[sev] > 0 ? (
+            <span key={sev} className={`diff-slot-sev diff-slot-sev-${sev}`}>
+              {labelSeverity(sev)} <strong>{report.summary[sev]}</strong>
+            </span>
+          ) : null,
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DiffSlot({
+  slotId,
+  title,
+  description,
+  slot,
+}: {
+  slotId: string;
+  title: string;
+  description: string;
+  slot: ReturnType<typeof useLocalReport>;
+}) {
+  const { loaded, error, loading, readFiles, clear } = slot;
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
+  const inputId = `diff-file-${slotId}`;
+
+  const containsFiles = (event: DragEvent<HTMLElement>) =>
+    Array.from(event.dataTransfer.types).includes('Files');
+
+  const onDragEnter = (event: DragEvent<HTMLElement>) => {
+    if (!containsFiles(event)) return;
+    event.preventDefault();
+    dragDepth.current += 1;
+    setDragging(true);
+  };
+  const onDragOver = (event: DragEvent<HTMLElement>) => {
+    if (!containsFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  };
+  const onDragLeave = (event: DragEvent<HTMLElement>) => {
+    if (!containsFiles(event)) return;
+    event.preventDefault();
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (!dragDepth.current) setDragging(false);
+  };
+  const onDrop = (event: DragEvent<HTMLElement>) => {
+    if (!containsFiles(event)) return;
+    event.preventDefault();
+    dragDepth.current = 0;
+    setDragging(false);
+    readFiles(event.dataTransfer.files);
+  };
+
+  return (
+    <section
+      className={`diff-slot diff-slot-${slotId}${dragging ? ' is-dragging' : ''}`}
+      aria-label={title}
+      onDragEnter={onDragEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
+      <h2>{title}</h2>
+      <p>{description}</p>
+      <div className="report-drop-zone">
+        <strong>Drop one report file here</strong>
+        <span>or</span>
+        <input
+          id={inputId}
+          type="file"
+          accept=".json,application/json"
+          onChange={(event) => {
+            if (event.currentTarget.files) readFiles(event.currentTarget.files);
+            event.currentTarget.value = '';
+          }}
+        />
+        <label htmlFor={inputId}>Choose report.json</label>
+        <small>The file stays in this browser session.</small>
+      </div>
+      {loading && (
+        <div className="report-loading" role="status" aria-live="polite">
+          <span className="loading-mark" aria-hidden="true" />
+          Reading and validating the report…
+        </div>
+      )}
+      {error && (
+        <section className="report-error" role="alert">
+          <div>
+            <h2>Report not loaded</h2>
+            <p>{error.message}</p>
+            {error.issues.length > 0 && (
+              <ol>
+                {error.issues.map((issue, index) => (
+                  <li key={`${index}-${issue}`}>{issue}</li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </section>
+      )}
+      {loaded && (
+        <div className="diff-slot-loaded">
+          <p className="report-file-label">
+            Loaded <code>{loaded.name}</code>
+          </p>
+          <SlotSummary report={loaded.report} />
+          <button className="button button-secondary diff-slot-clear" type="button" onClick={clear}>
+            Clear
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function DiffFindingRow({ finding }: { finding: FindingData }) {
+  return (
+    <div className="diff-finding-row">
+      <span className={`report-severity severity-${finding.severity}`}>
+        <i aria-hidden="true" />
+        {labelSeverity(finding.severity)}
+      </span>
+      <code>
+        {finding.rule_id} · {finding.file}
+        {finding.line === null ? '' : `:${finding.line}`}
+      </code>
+      <span>— {finding.message}</span>
+    </div>
+  );
+}
+
+function ReportDiffResult({ baseline, current }: { baseline: ReportData; current: ReportData }) {
+  const { regressions, fixes, unchanged } = useMemo(() => {
+    const baselineKeys = new Set(baseline.findings.map(findingKey));
+    const currentKeys = new Set(current.findings.map(findingKey));
+    return {
+      regressions: current.findings.filter((f) => !baselineKeys.has(findingKey(f))),
+      fixes: baseline.findings.filter((f) => !currentKeys.has(findingKey(f))),
+      unchanged: current.findings.filter((f) => baselineKeys.has(findingKey(f))),
+    };
+  }, [baseline.findings, current.findings]);
+
+  return (
+    <div className="diff-result">
+      {/* Regressions */}
+      <section className="diff-section">
+        <div className="diff-section-heading">
+          <h3>New findings</h3>
+          <span className="diff-badge diff-badge-regression">{regressions.length}</span>
+          <span className="diff-label">Appeared since baseline</span>
+        </div>
+        {regressions.length === 0 ? (
+          <p className="diff-no-items">No new findings since baseline</p>
+        ) : (
+          regressions.map((f) => <DiffFindingRow key={f.id} finding={f} />)
+        )}
+      </section>
+
+      {/* Fixes */}
+      <section className="diff-section">
+        <div className="diff-section-heading">
+          <h3>Resolved findings</h3>
+          <span className="diff-badge diff-badge-fix">{fixes.length}</span>
+          <span className="diff-label">Fixed since baseline</span>
+        </div>
+        {fixes.length === 0 ? (
+          <p className="diff-no-items">No findings were resolved since baseline</p>
+        ) : (
+          fixes.map((f) => <DiffFindingRow key={f.id} finding={f} />)
+        )}
+      </section>
+
+      {/* Unchanged */}
+      <section className="diff-section">
+        <div className="diff-section-heading">
+          <h3>Unchanged findings</h3>
+          <span className="diff-badge diff-badge-unchanged">{unchanged.length}</span>
+          <span className="diff-label">Present in both</span>
+        </div>
+        {unchanged.length === 0 ? (
+          <p className="diff-no-items">No findings appear in both reports</p>
+        ) : (
+          unchanged.map((f) => <DiffFindingRow key={f.id} finding={f} />)
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function ReportDiff() {
+  const baseline = useLocalReport();
+  const current = useLocalReport();
+
+  useEffect(() => {
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = reportViewerStylesUrl;
+    stylesheet.dataset.beemoRouteStyles = 'diff';
+    document.head.append(stylesheet);
+    return () => stylesheet.remove();
+  }, []);
+
+  return (
+    <div className="report-diff">
+      <div className="diff-slots">
+        <DiffSlot
+          slotId="baseline"
+          title="Baseline report"
+          description="The earlier run to compare from."
+          slot={baseline}
+        />
+        <DiffSlot
+          slotId="current"
+          title="Current report"
+          description="The latest run to compare to."
+          slot={current}
+        />
+      </div>
+      {baseline.loaded && current.loaded && (
+        <ReportDiffResult
+          baseline={baseline.loaded.report}
+          current={current.loaded.report}
+        />
+      )}
+    </div>
+  );
 }
 
 export function ReportViewer() {

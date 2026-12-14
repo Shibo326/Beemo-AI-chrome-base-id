@@ -14,7 +14,9 @@
     "fetch-tools": "node scripts/out/fetch-tools.js",
     "run-testset": "node scripts/out/run-testset.js",
     "validate-reports": "node scripts/out/validate-reports.js",
-    "setup-keys": "npx tsx scripts/setup-keys.ts"
+    "setup-keys": "npx tsx scripts/setup-keys.ts",
+    "beemo": "npx tsx scripts/beemo.ts",
+    "baseline": "npx tsx scripts/baseline.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -23,5 +25,8 @@
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vitest": "5.1.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }
