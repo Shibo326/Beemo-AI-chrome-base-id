@@ -23,7 +23,7 @@ import {
   newRunId,
 } from "@beemo/core";
 import type { Finding, NotChecked, ToolRun } from "@beemo/schemas";
-import { routeLLM } from "@beemo/router";
+import { routeLLM, readQuotaChecked, defaultQuotaPath, summarizeTokenUsage } from "@beemo/router";
 import { getAvailableProviders, AnthropicProvider, OpenAIProvider, GoogleProvider, GroqProvider, MistralProvider } from "@beemo/router";
 import type { TaskType } from "@beemo/router";
 import type { RulesetName } from "@beemo/core";
@@ -278,7 +278,10 @@ export function handleGetQuotaStatus(_input: Record<string, never>): { text: str
     });
   }
 
-  const output = { providers: available, not_checked };
+  const quotaRead = readQuotaChecked(defaultQuotaPath());
+  if (!quotaRead.ok) not_checked.push({ what: 'token_metrics', reason: quotaRead.error });
+  const token_metrics = quotaRead.ok ? summarizeTokenUsage(quotaRead.store) : null;
+  const output = { providers: available, not_checked, token_metrics };
   return { text: JSON.stringify(output, null, 2) };
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { mkdirSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { mkdirSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
@@ -7,6 +7,10 @@ import {
   saveQuota,
   recordUsage,
   getQuotaUsedPct,
+  modelTier,
+  summarizeTokenUsage,
+  readQuotaChecked,
+  defaultQuotaPath,
 } from '../src/quota.js';
 
 // ---------------------------------------------------------------------------
@@ -116,5 +120,64 @@ describe('quota', () => {
     for (const f of forbidden) {
       expect(allKeys, `quota.json must not contain the key "${f}"`).not.toContain(f);
     }
+  });
+});
+
+describe('token metrics', () => {
+  it('modelTier labels free and low-cost models cheap, others pro', () => {
+    const base = { id: 'm', contextWindow: 1, costPer1kOutputTokens: 0, qualityScore: 1, speedScore: 1, supportedTaskTypes: [] };
+    expect(modelTier({ ...base, costPer1kInputTokens: 0.015, free: false })).toBe('pro');
+    expect(modelTier({ ...base, costPer1kInputTokens: 0.0008, free: false })).toBe('cheap');
+    expect(modelTier({ ...base, costPer1kInputTokens: 0.5, free: true })).toBe('cheap');
+  });
+
+  it('summarizeTokenUsage totals measured tokens by tier and reports unclassified separately', () => {
+    let s = recordUsage({ entries: [] }, 'groq', 'llama', 700, 'cheap');
+    s = recordUsage(s, 'anthropic', 'haiku', 300, 'cheap');
+    s = recordUsage(s, 'anthropic', 'sonnet', 400, 'pro');
+    s = recordUsage(s, 'openai', 'old', 50);
+    const m = summarizeTokenUsage(s);
+    expect(m.cheap_tokens).toBe(1000);
+    expect(m.pro_tokens).toBe(400);
+    expect(m.unclassified_tokens).toBe(50);
+    expect(m.estimated_tokens_saved).toBe(1000);
+    expect(m.estimate_basis).toMatch(/provider-reported/);
+  });
+
+  it('summarizeTokenUsage reports zero for an empty store', () => {
+    expect(summarizeTokenUsage({ entries: [] }).estimated_tokens_saved).toBe(0);
+  });
+});
+
+describe('readQuotaChecked', () => {
+  it('returns an empty store when the file is absent', () => {
+    const dir = useTmpDir();
+    expect(readQuotaChecked(join(dir, 'quota.json'))).toEqual({ ok: true, store: { entries: [] } });
+  });
+
+  it('reports an error for corrupt JSON instead of throwing', () => {
+    const dir = useTmpDir();
+    const p = join(dir, 'quota.json');
+    writeFileSync(p, '{nope');
+    expect(readQuotaChecked(p).ok).toBe(false);
+  });
+
+  it('reports an error for a schema-invalid file', () => {
+    const dir = useTmpDir();
+    const p = join(dir, 'quota.json');
+    writeFileSync(p, JSON.stringify({ entries: [{ provider: 1 }] }));
+    expect(readQuotaChecked(p).ok).toBe(false);
+  });
+});
+
+describe('defaultQuotaPath', () => {
+  afterEach(() => {
+    delete process.env['CREW_QUOTA_PATH'];
+  });
+
+  it('honors CREW_QUOTA_PATH and falls back to .crew/quota.json', () => {
+    expect(defaultQuotaPath()).toBe('.crew/quota.json');
+    process.env['CREW_QUOTA_PATH'] = '/tmp/q.json';
+    expect(defaultQuotaPath()).toBe('/tmp/q.json');
   });
 });
