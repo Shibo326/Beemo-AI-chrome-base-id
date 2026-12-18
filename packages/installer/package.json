@@ -1,0 +1,16 @@
+{
+  "name": "beemo-crew",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": { "beemo-crew": "dist/cli.js" },
+  "files": ["dist", "templates"],
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "dependencies": {
+    "@beemo/mcp-server": "*",
+    "smol-toml": "1.4.2"
+  }
+}

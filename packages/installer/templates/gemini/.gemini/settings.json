@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "crew-tools": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"],
+      "env": {
+        "CREW_ROOT": "."
+      },
+      "timeout": 130000
+    }
+  }
+}
