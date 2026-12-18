@@ -1,0 +1,10 @@
+# Beemo Crew MCP server for Codex CLI.
+# Project-level: save as .codex/config.toml. User-level: merge into ~/.codex/config.toml.
+[mcp_servers.crew-tools]
+command = "node"
+args = ["packages/mcp-server/dist/index.js"]
+startup_timeout_sec = 60
+tool_timeout_sec = 130
+
+[mcp_servers.crew-tools.env]
+CREW_ROOT = "."
