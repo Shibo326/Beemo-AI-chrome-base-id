@@ -13,7 +13,7 @@ A plugin of AI sub-agents ("crew") that checks AI-built projects for blind spots
 - Local first. Nothing leaves the user's machine in Phase 1.
 - Honest wording. Never write: secure, safe, protected, no vulnerabilities, all clear, passed security. Write "No findings from the checks run", followed by what was checked and what was not.
 
-Phase 1 flow: Kiro agent chat -> super-bot -> security + api agents -> crew-tools MCP server (read-only) -> core runner -> scanners -> normalized findings -> redactor -> .crew/reports/<run_id>/report.json + report.md -> opened in the local Report Viewer (apps/web).
+Phase 1 flow: agent chat in any MCP client (Claude Code, Codex, Gemini CLI, Kiro, Cursor) -> super-bot -> security + api agents -> crew-tools MCP server (read-only) -> core runner -> scanners -> normalized findings -> redactor -> .crew/reports/<run_id>/report.json + report.md -> opened in the local Report Viewer (apps/web).
 
 In Phase 1: local core, scanners, MCP server, 3 agents, safety layer, test set, static site (viewer, demo, roster, install page), honest reports.
 Not in Phase 1: cloud backend, accounts, database, live data, WebSocket, pairing, report storage, auto-fix, secrets vault, red team, voice, marketplace, builder bots.
@@ -69,7 +69,7 @@ Demo event schema (frontend only): { "t_ms": number, "agent": string, "type": "a
 
 ## 5. Backend locked decisions
 
-TypeScript strict, Node 20+, ES modules only. Core library + local MCP server over stdio (read-only) + 3 Kiro custom agents (super-bot, security, api). Scanners: Gitleaks (dir command; detect deprecated since v8.19.0; exit 1 = findings = success; redact + strip Secret/Match fields; --baseline-path), Semgrep or Opengrep with OUR rules only (never Semgrep-maintained rules or --config auto; license), npm audit --json (npm only in Phase 1). Reports only on user's disk in .crew/reports/. CLI vs IDE decided in B1. Rules: no-auth route handlers, no rate-limit on login/sensitive endpoints, hardcoded credentials in config. Express and Next.js patterns first. Heuristics: confidence medium, documented false positives.
+TypeScript strict, Node 20+, ES modules only. Core library + local MCP server over stdio (read-only) + 3 agents (super-bot, security, api; Kiro wrapper in .kiro/agents/, Claude Code wrapper in .claude/agents/). Scanners: Gitleaks (dir command; detect deprecated since v8.19.0; exit 1 = findings = success; redact + strip Secret/Match fields; --baseline-path), Semgrep or Opengrep with OUR rules only (never Semgrep-maintained rules or --config auto; license), npm audit --json (npm only in Phase 1). Reports only on user's disk in .crew/reports/. CLI vs IDE decided in B1. Rules: no-auth route handlers, no rate-limit on login/sensitive endpoints, hardcoded credentials in config. Express and Next.js patterns first. Heuristics: confidence medium, documented false positives.
 
 ## 6. Safety layer
 

@@ -65,7 +65,7 @@ Wedge: nobody combines live guardian + visual sub-agent pipeline + enterprise ch
 
 ## 6. Architecture (Phase 1, from the contract)
 
-Kiro agent chat → super-bot → security + api agents → crew-tools MCP server (read-only, 6 tools) → core runner → scanners → normalized findings → redactor → `.crew/reports/<run_id>/report.{json,md}` → local Report Viewer (static site in apps/web). Zod `.strict()` schemas v1.0.0 with 8 fixtures. Safety layer: root jail, sensitive-file blocking, redaction of every string leaving core, binary+argument allowlist, execFile only, reader/actor split, stderr-only logging.
+Agent chat (Claude Code, Codex, Gemini CLI, Kiro, Cursor) → super-bot → security + api agents → crew-tools MCP server (read-only, 6 tools) → core runner → scanners → normalized findings → redactor → `.crew/reports/<run_id>/report.{json,md}` → local Report Viewer (static site in apps/web). Zod `.strict()` schemas v1.0.0 with 8 fixtures. Safety layer: root jail, sensitive-file blocking, redaction of every string leaving core, binary+argument allowlist, execFile only, reader/actor split, stderr-only logging.
 
 Token/context control: one entry point, tools loaded on demand, search-don't-dump for external context (e.g., Obsidian by search, never whole vault). More MCPs is not automatically cheaper; the win comes from each sub-agent owning its own heavy tool descriptions and returning short results.
 
