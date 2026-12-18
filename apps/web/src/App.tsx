@@ -8,14 +8,38 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { agentStateLabels, idleAgentStates, type AgentStateMap } from './crew-types';
+import {
+  agentStateLabels,
+  crewAgents,
+  crewCategoryLabels,
+  idleAgentStates,
+  type AgentRole,
+  type AgentState,
+  type AgentStateMap,
+  type CrewAgentId,
+  type CrewCategory,
+} from './crew-types';
 
 const DemoReplay = lazy(() => import('./DemoReplay').then(({ DemoReplay }) => ({ default: DemoReplay })));
 const ReportViewer = lazy(() => import('./ReportViewer').then(({ ReportViewer }) => ({ default: ReportViewer })));
+const MotionStage3D = lazy(() => import('./MotionStage3D').then(({ MotionStage3D }) => ({ default: MotionStage3D })));
+const RouterDashboard = lazy(() => import('./RouterDashboard').then(({ RouterDashboard }) => ({ default: RouterDashboard })));
 
-type RoutePath = '/' | '/viewer' | '/demo' | '/crew' | '/install';
+type RoutePath = '/' | '/viewer' | '/demo' | '/crew' | '/install' | '/router' | '/motion';
 type Theme = 'light' | 'dark';
-type AgentRole = 'super-bot' | 'security' | 'api';
+
+const demoCoreIds: ReadonlySet<CrewAgentId> = new Set<AgentRole>(['super-bot', 'security', 'api']);
+const featuredCoreIds: ReadonlySet<CrewAgentId> = new Set<CrewAgentId>([
+  'super-bot',
+  'security',
+  'api',
+  'crew-router',
+  'motion-animator',
+]);
+
+function getAgentState(id: CrewAgentId, agentStates: AgentStateMap): AgentState {
+  return demoCoreIds.has(id) ? agentStates[id as AgentRole] : 'idle';
+}
 
 const navigation: { path: RoutePath; label: string; number: string }[] = [
   { path: '/', label: 'Workspace', number: '01' },
@@ -23,28 +47,8 @@ const navigation: { path: RoutePath; label: string; number: string }[] = [
   { path: '/demo', label: 'Bot demo', number: '03' },
   { path: '/crew', label: 'Crew', number: '04' },
   { path: '/install', label: 'Install', number: '05' },
-];
-
-const agents: {
-  role: AgentRole;
-  title: string;
-  summary: string;
-}[] = [
-  {
-    role: 'super-bot',
-    title: 'super-bot',
-    summary: 'Coordinates the specialists and combines their report.',
-  },
-  {
-    role: 'security',
-    title: 'security',
-    summary: 'Reviews scanner evidence for secret and configuration issues.',
-  },
-  {
-    role: 'api',
-    title: 'api',
-    summary: 'Reviews route authentication and rate-limit coverage.',
-  },
+  { path: '/router', label: 'Router', number: '06' },
+  { path: '/motion', label: '3D studio', number: '07' },
 ];
 
 function normalizePath(pathname: string): RoutePath | null {
@@ -54,7 +58,7 @@ function normalizePath(pathname: string): RoutePath | null {
     : null;
 }
 
-function RoleGlyph({ role, className = '' }: { role: AgentRole; className?: string }) {
+function RoleGlyph({ role, className = '' }: { role: CrewAgentId; className?: string }) {
   return (
     <svg
       aria-hidden="true"
@@ -84,6 +88,110 @@ function RoleGlyph({ role, className = '' }: { role: AgentRole; className?: stri
           <circle cx="25" cy="8" r="3" />
           <circle cx="25" cy="24" r="3" />
           <path d="M10 16h5a4 4 0 0 0 4-4v-1M15 16h4a4 4 0 0 1 4 4v1" />
+        </>
+      )}
+      {role === 'crew-router' && (
+        <>
+          <circle cx="6.5" cy="16" r="2.5" />
+          <circle cx="16" cy="7.5" r="2.5" />
+          <circle cx="25.5" cy="16" r="2.5" />
+          <circle cx="16" cy="24.5" r="2.5" />
+          <path d="M9 16h14M16 10v12M8.5 14l5.5-4.5M18 9.5l5.5 4.5M8.5 18l5.5 4.5M18 22.5l5.5-4.5" />
+        </>
+      )}
+      {role === 'deps' && (
+        <>
+          <path d="m16 5 9 5v12l-9 5-9-5V10l9-5Z" />
+          <path d="m7 10 9 5 9-5M16 15v12" />
+        </>
+      )}
+      {role === 'authz' && (
+        <>
+          <path d="M16 5 7 9v6c0 5.5 3.8 9.9 9 11.5 5.2-1.6 9-6 9-11.5V9l-9-4Z" />
+          <circle cx="16" cy="14" r="2.2" />
+          <path d="M16 16.2V21" />
+        </>
+      )}
+      {role === 'config-guard' && (
+        <>
+          <rect x="6" y="7" width="20" height="18" rx="3" />
+          <path d="M10 13h12M10 19h12" />
+          <circle cx="14" cy="13" r="1.8" />
+          <circle cx="19" cy="19" r="1.8" />
+        </>
+      )}
+      {role === 'prompt-injection' && (
+        <>
+          <path d="M6 9h20v12H13l-5 4v-4H6V9Z" />
+          <path d="M16 12v4M16 18.2v.3" />
+        </>
+      )}
+      {role === 'triage' && (
+        <>
+          <path d="M6 8h20l-7.5 8.5v7l-5 2v-9L6 8Z" />
+        </>
+      )}
+      {role === 'remediation' && (
+        <>
+          <path d="m19.5 7.5 5 5-12 12H7.5v-5l12-12Z" />
+          <path d="m16.5 10.5 5 5" />
+        </>
+      )}
+      {role === 'prompt-refiner' && (
+        <>
+          <path d="M8 9h16M8 15h11M8 21h7" />
+          <path d="m21 17 2.5 2.5L27 16" />
+        </>
+      )}
+      {role === 'context-keeper' && (
+        <>
+          <path d="M9 6.5h14v19l-7-4-7 4v-19Z" />
+          <path d="M12.5 11.5h7" />
+        </>
+      )}
+      {role === 'loop-head' && (
+        <>
+          <path d="M23.5 13A8 8 0 1 0 24 18" />
+          <path d="M20 13h4V9" />
+          <path d="m13.5 16 2 2 4-4" />
+        </>
+      )}
+      {role === 'scale' && (
+        <>
+          <path d="M6 23.5h20" />
+          <path d="M9 23.5v-5M14 23.5v-9M19 23.5v-13M24 23.5V7.5" />
+        </>
+      )}
+      {role === 'db-guard' && (
+        <>
+          <ellipse cx="16" cy="9" rx="8.5" ry="3" />
+          <path d="M7.5 9v14c0 1.66 3.8 3 8.5 3s8.5-1.34 8.5-3V9" />
+          <path d="M7.5 16c0 1.66 3.8 3 8.5 3s8.5-1.34 8.5-3" />
+        </>
+      )}
+      {role === 'deploy-ready' && (
+        <>
+          <path d="M16 5.5c4.2 3.2 6 7.5 6 12l-6 4-6-4c0-4.5 1.8-8.8 6-12Z" />
+          <circle cx="16" cy="13.5" r="2" />
+          <path d="M12.5 21.5 10 25.5M19.5 21.5 22 25.5" />
+        </>
+      )}
+      {role === 'test-auditor' && (
+        <>
+          <rect x="7" y="6" width="18" height="20" rx="3" />
+          <path d="m11.5 13 2 2 4-4M11.5 20h9" />
+        </>
+      )}
+      {role === 'frontend-a11y' && (
+        <>
+          <circle cx="16" cy="8.5" r="2.2" />
+          <path d="M7.5 13.5h17M16 13.5v5.5M16 19l-4 7M16 19l4 7" />
+        </>
+      )}
+      {role === 'motion-animator' && (
+        <>
+          <path d="m16 5 9.5 5.5v11L16 27l-9.5-5.5v-11L16 5Z" />
+          <path d="m6.5 10.5 9.5 5.5 9.5-5.5M16 16v11" />
         </>
       )}
     </svg>
@@ -202,6 +310,13 @@ function NavigationLink({
 }
 
 function CrewRail({ agentStates }: { agentStates: AgentStateMap }) {
+  const [filter, setFilter] = useState<'all' | 'core' | 'specialists'>('all');
+  const visibleAgents = crewAgents.filter((agent) => {
+    if (filter === 'core') return featuredCoreIds.has(agent.id);
+    if (filter === 'specialists') return !featuredCoreIds.has(agent.id);
+    return true;
+  });
+
   return (
     <aside className="crew-rail" aria-labelledby="crew-rail-title">
       <div className="rail-heading">
@@ -209,19 +324,48 @@ function CrewRail({ agentStates }: { agentStates: AgentStateMap }) {
           <span className="section-kicker">Beemo crew</span>
           <h2 id="crew-rail-title">Review agents</h2>
         </div>
-        <span className="agent-count">03</span>
+        <span className="agent-count">{String(crewAgents.length).padStart(2, '0')}</span>
       </div>
       <p className="rail-intro">Local specialists ready for a review run.</p>
-      <ul className="rail-agent-list">
-        {agents.map((agent) => (
-          <li className={`rail-agent agent-${agent.role} is-${agentStates[agent.role]}`} key={agent.role}>
-            <RoleGlyph role={agent.role} className="rail-agent-glyph" />
-            <div className="rail-agent-copy">
-              <span className="rail-agent-name">{agent.title}</span>
-              <span className="agent-state"><span className="state-dot" />{agentStateLabels[agentStates[agent.role]]}</span>
-            </div>
-          </li>
+      <div className="rail-filter-bar" role="group" aria-label="Filter crew rail agents">
+        {(
+          [
+            ['all', `All (${crewAgents.length})`],
+            ['core', `Core (${featuredCoreIds.size})`],
+            ['specialists', `Specialists (${crewAgents.length - featuredCoreIds.size})`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={`rail-filter-btn${filter === key ? ' is-active' : ''}`}
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+          >
+            {label}
+          </button>
         ))}
+      </div>
+      <ul className="rail-agent-list">
+        {visibleAgents.map((agent) => {
+          const state = getAgentState(agent.id, agentStates);
+          return (
+            <li
+              className={`rail-agent agent-${agent.id} agent-accent-${agent.accent} is-${state}`}
+              key={agent.id}
+            >
+              <RoleGlyph role={agent.id} className="rail-agent-glyph" />
+              <div className="rail-agent-copy">
+                <span className="rail-agent-name">{agent.title}</span>
+                <span className="rail-agent-skill">{agent.roleLabel}</span>
+                <span className="agent-state">
+                  <span className="state-dot" />
+                  {agentStateLabels[state]}
+                </span>
+              </div>
+            </li>
+          );
+        })}
       </ul>
       <div className="rail-note">
         <span className="rail-note-mark" aria-hidden="true">01</span>
@@ -278,10 +422,12 @@ function OverviewPage({
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, path: RoutePath) => void;
 }) {
   const checks = [
-    { name: 'Secrets', detail: 'Exposed values in scanned project files' },
-    { name: 'Authentication', detail: 'Routes with no authentication check' },
-    { name: 'Rate limits', detail: 'Endpoints with no configured rate limit' },
-    { name: 'Dependencies', detail: 'Risky dependency versions' },
+    { name: 'Secrets', detail: 'Exposed values in scanned project files (Gitleaks)' },
+    { name: 'Authentication', detail: 'Routes with no authentication check (Opengrep)' },
+    { name: 'Rate limits', detail: 'Endpoints with no configured rate limit (Opengrep)' },
+    { name: 'Dependencies', detail: 'Risky dependency versions (npm audit)' },
+    { name: 'LLM routing', detail: 'Task-aware model scoring and local quota tracking' },
+    { name: '3D studio', detail: 'Interactive Canvas 3D hive, cube, and defense lattice' },
   ];
 
   return (
@@ -308,6 +454,9 @@ function OverviewPage({
             </a>
             <a className="text-link" href="/demo" onClick={(event) => onNavigate(event, '/demo')}>
               Watch bot demo
+            </a>
+            <a className="text-link" href="/motion" onClick={(event) => onNavigate(event, '/motion')}>
+              Open 3D studio
             </a>
           </div>
           <div className="hero-footnote">
@@ -407,34 +556,63 @@ function DemoPage({ onAgentStatesChange }: { onAgentStatesChange: (states: Agent
 }
 
 function CrewPage() {
+  const [category, setCategory] = useState<'all' | CrewCategory>('all');
+  const visibleAgents = category === 'all'
+    ? crewAgents
+    : crewAgents.filter((agent) => agent.category === category);
+
   return (
     <>
       <PageHeader
         eyebrow="Agent roster"
-        title="Three roles. One review report."
-        description="The Phase 1 crew coordinates local deterministic checks and explains their output."
+        title="Nineteen specialists. One honest review."
+        description="Three core Phase 1 reviewers, the Phase 2A router, the 3D motion animator, and fourteen focused specialists cover secrets, APIs, routing, supply chain, ops, and quality gates."
       />
-      <section className="roster-list" aria-label="Active Phase 1 agents">
-        {agents.map((agent, index) => (
-          <article className={`roster-row agent-${agent.role}`} key={agent.role}>
-            <span className="roster-number">0{index + 1}</span>
-            <RoleGlyph role={agent.role} className="roster-glyph" />
+      <div className="roster-filter-bar" role="group" aria-label="Filter agents by domain">
+        <button
+          type="button"
+          className={`roster-filter-btn${category === 'all' ? ' is-active' : ''}`}
+          aria-pressed={category === 'all'}
+          onClick={() => setCategory('all')}
+        >
+          All ({crewAgents.length})
+        </button>
+        {(Object.keys(crewCategoryLabels) as CrewCategory[]).map((key) => {
+          const count = crewAgents.filter((a) => a.category === key).length;
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`roster-filter-btn${category === key ? ' is-active' : ''}`}
+              aria-pressed={category === key}
+              onClick={() => setCategory(key)}
+            >
+              {crewCategoryLabels[key]} ({count})
+            </button>
+          );
+        })}
+      </div>
+      <section className="roster-list" aria-label="Beemo Crew agents">
+        {visibleAgents.map((agent, index) => (
+          <article className={`roster-row agent-${agent.id} agent-accent-${agent.accent}`} key={agent.id}>
+            <span className="roster-number">{String(index + 1).padStart(2, '0')}</span>
+            <RoleGlyph role={agent.id} className="roster-glyph" />
             <div className="roster-copy">
               <div className="roster-title-line">
                 <h2>{agent.title}</h2>
-                <span className="active-label"><span className="state-dot" />Active in Phase 1</span>
+                <span className="active-label"><span className="state-dot" />{agent.statusLabel}</span>
               </div>
               <p>{agent.summary}</p>
+              <ul className="roster-skills" aria-label={`${agent.title} skills`}>
+                {agent.skills.map((skill) => (
+                  <li className="skill-chip" key={skill}>{skill}</li>
+                ))}
+              </ul>
             </div>
-            <span className="roster-role">{agent.role === 'super-bot' ? 'Coordinator' : agent.role === 'security' ? 'Security review' : 'API review'}</span>
+            <span className="roster-role">{agent.roleLabel}</span>
           </article>
         ))}
       </section>
-      <div className="coming-row">
-        <span className="coming-mark" aria-hidden="true">+</span>
-        <span>Additional roles</span>
-        <span className="coming-label">Coming later</span>
-      </div>
     </>
   );
 }
@@ -456,7 +634,7 @@ function InstallPage() {
     {
       index: '03',
       title: 'Build the local crew',
-      text: 'The repo includes three Kiro agent definitions and a local crew-tools MCP server. It uses CREW_ROOT, GITLEAKS_BIN, and OPENGREP_BIN for local paths.',
+      text: 'The repo includes 19 Kiro crew agent definitions (3 Phase 1 core + 16 specialists) and a local crew-tools MCP server. It uses CREW_ROOT, GITLEAKS_BIN, and OPENGREP_BIN for local paths.',
       command: 'npm run build',
     },
     {
@@ -497,7 +675,7 @@ function InstallPage() {
         </div>
         <div className="install-threat-grid">
           <article><h3>Project data</h3><p>Scanners run locally against the configured project root. Beemo does not upload reports or store them in a hosted service.</p></article>
-          <article><h3>Agent tools</h3><p>The three Kiro agents call the local crew-tools MCP server. They do not get built-in file editing or shell tools.</p></article>
+          <article><h3>Agent tools</h3><p>The Beemo crew agents call the local crew-tools MCP server. They do not get built-in file editing or shell tools.</p></article>
           <article><h3>Report contents</h3><p>Evidence is redacted by the report pipeline. The viewer treats report text as untrusted and displays it as text.</p></article>
         </div>
       </section>
@@ -516,11 +694,37 @@ function InstallPage() {
   );
 }
 
+function RouterPage() {
+  return (
+    <>
+      <PageHeader
+        eyebrow="Phase 2A"
+        title="LLM router dashboard"
+        description="Quota estimates and routing history from the crew-router agent."
+      />
+      <RouterDashboard />
+    </>
+  );
+}
+
+function MotionPage() {
+  return (
+    <>
+      <PageHeader
+        eyebrow="Motion & 3D studio"
+        title="Inspect Beemo in interactive 3D."
+        description="Explore the 19-agent hive, core console cube, and layered defense lattice. Drag or use arrow keys to orbit; reduced-motion preferences pause auto-orbit automatically."
+      />
+      <MotionStage3D />
+    </>
+  );
+}
+
 function NotFoundPage() {
   return (
     <>
       <PageHeader eyebrow="Workspace" title="This page is not in the workspace." description="Use the navigation to open a Beemo page." />
-      <EmptyState glyph={<DocumentGlyph />} eyebrow="Page not found" title="No page at this address." description="Choose Workspace, Report viewer, Bot demo, Crew, or Install from the navigation." />
+      <EmptyState glyph={<DocumentGlyph />} eyebrow="Page not found" title="No page at this address." description="Choose Workspace, Report viewer, Bot demo, Crew, Install, or 3D studio from the navigation." />
     </>
   );
 }
@@ -545,6 +749,10 @@ function PageContent({
       return <CrewPage />;
     case '/install':
       return <InstallPage />;
+    case '/router':
+      return <RouterPage />;
+    case '/motion':
+      return <MotionPage />;
     default:
       return <NotFoundPage />;
   }

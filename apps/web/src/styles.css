@@ -840,25 +840,58 @@ a:focus-visible,
 }
 
 .rail-intro {
-  margin: 9px 0 18px;
+  margin: 9px 0 12px;
   color: var(--ink-muted);
   font-size: 11px;
   line-height: 1.5;
 }
 
+.rail-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.rail-filter-btn {
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.rail-filter-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.rail-filter-btn.is-active {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
 .rail-agent-list {
   display: grid;
   gap: 0;
+  max-height: calc(100vh - 340px);
+  overflow-y: auto;
   margin: 0;
-  padding: 0;
+  padding: 0 2px 0 0;
   list-style: none;
 }
 
 .rail-agent {
   display: flex;
-  min-height: 59px;
+  min-height: 54px;
   align-items: center;
   gap: 10px;
+  padding: 6px 0;
   border-top: 1px solid var(--line);
 }
 
@@ -870,16 +903,23 @@ a:focus-visible,
   stroke-width: 1.6;
 }
 
-.agent-super-bot {
+.agent-super-bot,
+.agent-accent-teal {
   --agent-color: var(--teal);
 }
 
-.agent-security {
+.agent-security,
+.agent-accent-blue {
   --agent-color: var(--blue);
 }
 
-.agent-api {
+.agent-api,
+.agent-accent-purple {
   --agent-color: var(--purple);
+}
+
+.agent-accent-amber {
+  --agent-color: var(--amber);
 }
 
 .rail-agent-glyph {
@@ -902,6 +942,14 @@ a:focus-visible,
   font-size: 11px;
   font-weight: 650;
   text-overflow: ellipsis;
+}
+
+.rail-agent-skill {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .agent-state {
@@ -1178,6 +1226,55 @@ a:focus-visible,
   color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.5;
+}
+
+.roster-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.roster-filter-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.roster-filter-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.roster-filter-btn.is-active {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.roster-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .roster-role {
@@ -1468,14 +1565,16 @@ a:focus-visible,
 
   .rail-heading,
   .rail-intro,
+  .rail-filter-bar,
   .rail-note {
     grid-column: 1;
   }
 
   .rail-agent-list {
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 4;
     grid-column: 2;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-height: 240px;
     gap: 10px;
   }
 

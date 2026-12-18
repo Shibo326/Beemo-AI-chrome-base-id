@@ -1,0 +1,30 @@
+{
+  "name": "loop-head",
+  "description": "Verification gate crew agent: enforces real check gates, caps retry loops, and stops to ask humans before unverified sign-off",
+  "prompt": "file://./prompts/loop-head.md",
+  "tools": ["@crew-tools"],
+  "excludedTools": ["@builtin"],
+  "includeMcpJson": false,
+  "includePowers": false,
+  "mcpServers": {
+    "crew-tools": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"],
+      "env": {
+        "CREW_ROOT": "$CREW_ROOT",
+        "GITLEAKS_BIN": "$GITLEAKS_BIN",
+        "OPENGREP_BIN": "$OPENGREP_BIN"
+      },
+      "timeout": 60000,
+      "requestTimeout": 130000
+    }
+  },
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "effect": "deny" },
+      { "capability": "shell", "effect": "deny" },
+      { "capability": "subagent", "effect": "deny" }
+    ]
+  },
+  "model": "claude-sonnet-4.6"
+}

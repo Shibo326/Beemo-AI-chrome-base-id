@@ -1,13 +1,18 @@
 /**
- * Beemo Crew MCP server — six read-only tools over stdio.
+ * Beemo Crew MCP server — nine read-only tools over stdio.
  *
- * Tools:
- *   scan_secrets(path?)           — run gitleaks on path/root
+ * Scanner tools (Phase 1):
+ *   scan_secrets(path?)             — run gitleaks on path/root
  *   scan_code_rules(path?, ruleset) — run opengrep with our own rules
- *   scan_dependencies(path?)      — run npm audit
- *   run_all(path?)                — run all three scanners
- *   get_report(run_id)            — retrieve a stored report by run id
- *   list_not_checked(run_id)      — list not-checked entries for a run id
+ *   scan_dependencies(path?)        — run npm audit
+ *   run_all(path?)                  — run all three scanners
+ *   get_report(run_id)              — retrieve a stored report by run id
+ *   list_not_checked(run_id)        — list not-checked entries for a run id
+ *
+ * LLM Router tools (Phase 2A):
+ *   route_llm(prompt, task_type?, budget?, max_tokens?) — route prompt to best available LLM
+ *   get_quota_status()              — estimated token usage per provider/model
+ *   list_routing_rules()            — static task→model routing table
  *
  * No tool writes to the file system or the user's project.
  * All paths pass through the root jail before use.
@@ -24,12 +29,9 @@ import {
   handleRunAll,
   handleGetReport,
   handleListNotChecked,
-  handleRouteLLM,
+  handleRouteLlm,
   handleGetQuotaStatus,
   handleListRoutingRules,
-  RouteLLMInputSchema,
-  GetQuotaStatusInputSchema,
-  ListRoutingRulesInputSchema,
 } from "./tools.js";
 
 export const MCP_SERVER_VERSION = "0.1.0";
@@ -206,14 +208,35 @@ function createServer(): McpServer {
     "route_llm",
     {
       description:
-        "Send a prompt to the best available LLM, chosen by task type, budget, and quota. " +
-        "Returns the response, the model used, and the routing decision explaining why that model was picked. " +
-        "Requires at least one provider API key set in .env.",
-      inputSchema: RouteLLMInputSchema,
+        "Route a prompt to the best available LLM provider based on task type, quality, speed, cost, and quota. " +
+        "Returns the response text plus a routing_decision explaining which model was chosen and why. " +
+        "Requires at least one API key in the environment. " +
+        "Missing providers are skipped — always read not_checked in the response.",
+      inputSchema: z.object({
+        prompt: z
+          .string()
+          .max(100000)
+          .describe("The prompt to send to the selected LLM."),
+        task_type: z
+          .enum(["code_review", "code_edit", "summarize", "reasoning", "fast_scan", "embeddings", "auto"])
+          .optional()
+          .describe("Optional task type hint. Router classifies automatically if omitted."),
+        budget: z
+          .enum(["free", "pro", "auto"])
+          .optional()
+          .describe("Budget mode: 'free' = free-tier only, 'pro' = best model always, 'auto' = free first (default: auto)."),
+        max_tokens: z
+          .number()
+          .int()
+          .positive()
+          .max(32000)
+          .optional()
+          .describe("Maximum tokens in the response. Defaults to 2048."),
+      }),
     },
     async (args) => {
       try {
-        const { text } = await handleRouteLLM(args);
+        const { text } = await handleRouteLlm(args);
         return { content: [{ type: "text" as const, text }] };
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -228,16 +251,18 @@ function createServer(): McpServer {
     "get_quota_status",
     {
       description:
-        "List all LLM providers, which are available (API key set), and their models. " +
-        "Providers without an API key appear in not_checked. Never returns API key values.",
-      inputSchema: GetQuotaStatusInputSchema,
+        "Return estimated quota usage per provider and model based on locally tracked token counts. " +
+        "Quota is estimated, not exact — always check not_checked in the response. " +
+        "Never says 'all clear' or 'unlimited'.",
+      inputSchema: z.object({}),
     },
-    (args) => {
+    async () => {
       try {
-        const { text } = handleGetQuotaStatus(args as Record<string, never>);
+        const { text } = await handleGetQuotaStatus();
         return { content: [{ type: "text" as const, text }] };
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
+        process.stderr.write(`[beemo:get_quota_status] error: ${msg}\n`);
         return { isError: true, content: [{ type: "text" as const, text: `Error: ${msg}` }] };
       }
     },
@@ -248,12 +273,12 @@ function createServer(): McpServer {
     "list_routing_rules",
     {
       description:
-        "List the default task-to-model routing rules: for each task type, which model is preferred and why.",
-      inputSchema: ListRoutingRulesInputSchema,
+        "List the static task-to-model routing rules: for each task type, which model is preferred and which is the fallback.",
+      inputSchema: z.object({}),
     },
-    (args) => {
+    () => {
       try {
-        const { text } = handleListRoutingRules(args as Record<string, never>);
+        const { text } = handleListRoutingRules();
         return { content: [{ type: "text" as const, text }] };
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);

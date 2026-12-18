@@ -1,0 +1,30 @@
+{
+  "name": "scale",
+  "description": "Scale and resilience crew agent: reviews missing rate limits, unbounded payloads, N+1 patterns, and caching gaps",
+  "prompt": "file://./prompts/scale.md",
+  "tools": ["@crew-tools"],
+  "excludedTools": ["@builtin"],
+  "includeMcpJson": false,
+  "includePowers": false,
+  "mcpServers": {
+    "crew-tools": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"],
+      "env": {
+        "CREW_ROOT": "$CREW_ROOT",
+        "GITLEAKS_BIN": "$GITLEAKS_BIN",
+        "OPENGREP_BIN": "$OPENGREP_BIN"
+      },
+      "timeout": 60000,
+      "requestTimeout": 130000
+    }
+  },
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "effect": "deny" },
+      { "capability": "shell", "effect": "deny" },
+      { "capability": "subagent", "effect": "deny" }
+    ]
+  },
+  "model": "claude-sonnet-4.6"
+}

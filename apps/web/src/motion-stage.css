@@ -1,0 +1,187 @@
+.motion-studio {
+  display: grid;
+  gap: 16px;
+}
+
+.motion-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.motion-tabs,
+.motion-actions,
+.motion-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.motion-tab,
+.motion-chip {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.motion-tab:hover,
+.motion-chip:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.motion-tab.is-active,
+.motion-chip.is-active {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.motion-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.motion-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(240px, 0.9fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.motion-viewport-card,
+.motion-controls {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.motion-viewport-card {
+  overflow: hidden;
+}
+
+.motion-viewport-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.motion-hint {
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.motion-canvas {
+  display: block;
+  width: 100%;
+  height: 400px;
+  background: radial-gradient(circle at 50% 45%, var(--surface-soft), var(--surface));
+  cursor: grab;
+  touch-action: none;
+}
+
+.motion-canvas:active {
+  cursor: grabbing;
+}
+
+.motion-canvas:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.motion-controls {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+
+.motion-inspector {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.motion-inspector strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.motion-inspector span {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.motion-inspector code {
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 11px;
+  color: var(--teal);
+}
+
+.motion-control-group {
+  display: grid;
+  gap: 8px;
+}
+
+.motion-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.motion-slider {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.motion-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--teal);
+}
+
+.motion-toggles {
+  display: grid;
+  gap: 8px;
+}
+
+.motion-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .motion-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .motion-canvas {
+    height: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-tab,
+  .motion-chip {
+    transition: none;
+  }
+}

@@ -1,5 +1,5 @@
 /**
- * Tool handler wiring: maps the nine MCP tool names to core runner / router calls.
+ * Tool handler wiring: maps the six MCP tool names to core runner calls.
  *
  * Rules:
  * - Every path goes through the root jail before use.
@@ -7,10 +7,10 @@
  * - Underlying check cannot run → not_checked result, never empty-findings-as-clean.
  * - Internal error → error result, never partial empty findings.
  * - All logs to stderr only.
- * - Never log prompt, response content, or API keys to stderr.
  */
 
 import path from "node:path";
+import { mkdirSync } from "node:fs";
 import { z } from "zod/v4";
 import {
   resolvePath,
@@ -23,10 +23,24 @@ import {
   newRunId,
 } from "@beemo/core";
 import type { Finding, NotChecked, ToolRun } from "@beemo/schemas";
-import { routeLLM, readQuotaChecked, defaultQuotaPath, summarizeTokenUsage } from "@beemo/router";
-import { getAvailableProviders, AnthropicProvider, OpenAIProvider, GoogleProvider, GroqProvider, MistralProvider } from "@beemo/router";
-import type { TaskType } from "@beemo/router";
 import type { RulesetName } from "@beemo/core";
+import {
+  classifyPrompt,
+  scoreModels,
+  loadQuota,
+  saveQuota,
+  recordUsage,
+  readQuotaChecked,
+  summarizeTokenUsage,
+  modelTier,
+  getAvailableProviders,
+  AnthropicProvider,
+  OpenAIProvider,
+  GoogleProvider,
+  GroqProvider,
+  MistralProvider,
+} from "@beemo/router";
+import type { TaskType, RoutingDecision, Provider, ProviderModel } from "@beemo/router";
 
 function log(msg: string): void {
   process.stderr.write(`[beemo:mcp-tools] ${msg}\n`);
@@ -205,44 +219,128 @@ export function handleListNotChecked(input: { run_id: string }): { text: string 
   return { text: JSON.stringify(report.not_checked ?? [], null, 2) };
 }
 
-// ── Router input schemas (exported for test use) ─────────────────────────────
+// ── LLM Router tool handlers ─────────────────────────────────────────────────
 
-export const RouteLLMInputSchema = z.object({
-  prompt: z.string().min(1).max(100000),
-  task_type: z.enum(['code_review', 'code_edit', 'summarize', 'reasoning', 'fast_scan', 'embeddings', 'auto']).optional(),
-  budget: z.enum(['free', 'pro', 'auto']).optional(),
-  max_tokens: z.number().int().positive().max(32000).optional(),
-}).strict();
-
-export const GetQuotaStatusInputSchema = z.object({}).strict();
-
-export const ListRoutingRulesInputSchema = z.object({}).strict();
-
-// ── route_llm ────────────────────────────────────────────────────────────────
-
-export async function handleRouteLLM(input: z.infer<typeof RouteLLMInputSchema>): Promise<{ text: string }> {
-  const result = await routeLLM({
-    prompt: input.prompt,
-    taskType: input.task_type as TaskType | undefined,
-    budget: input.budget,
-    maxTokens: input.max_tokens,
-  });
-
-  const output = {
-    response: result.response,
-    model_used: result.model,
-    provider: result.provider,
-    tokens_used: result.tokensUsed,
-    duration_ms: result.durationMs,
-    routing_decision: result.decision,
-  };
-  return { text: JSON.stringify(output, null, 2) };
+/** CREW_QUOTA_PATH when set, else .crew/quota.json relative to CREW_ROOT, or process.cwd() if unset. */
+function getQuotaPath(): string {
+  const explicit = process.env["CREW_QUOTA_PATH"]?.trim();
+  if (explicit) return explicit;
+  const root = process.env["CREW_ROOT"]?.trim() || process.cwd();
+  return path.join(path.resolve(root), ".crew", "quota.json");
 }
 
-// ── get_quota_status ─────────────────────────────────────────────────────────
+const RouteLlmInputSchema = z.object({
+  prompt: z.string().max(100000),
+  task_type: z.enum([
+    "code_review", "code_edit", "summarize", "reasoning",
+    "fast_scan", "embeddings", "auto",
+  ] as const).optional(),
+  budget: z.enum(["free", "pro", "auto"]).default("auto"),
+  max_tokens: z.number().int().positive().max(32000).default(2048),
+}).strict();
 
-export function handleGetQuotaStatus(_input: Record<string, never>): { text: string } {
-  // All 5 provider classes — instantiate fresh to read current env
+export async function handleRouteLlm(
+  input: unknown,
+): Promise<{ text: string; isError?: boolean }> {
+  const parsed = RouteLlmInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return { isError: true, text: `Invalid input: ${parsed.error.message}` };
+  }
+
+  const { prompt, task_type, budget, max_tokens } = parsed.data;
+
+  // Classify
+  const classification =
+    task_type !== undefined && task_type !== "auto"
+      ? { taskType: task_type as TaskType, confidence: "high" as const, reason: "Caller-supplied task type.", signals: [] }
+      : classifyPrompt(prompt);
+
+  const task: TaskType = classification.taskType;
+
+  // Load quota
+  const quotaPath = getQuotaPath();
+  let quota = loadQuota(quotaPath);
+
+  // Score models
+  const providers = getAvailableProviders();
+  const scores = scoreModels(task, providers, quota, budget);
+
+  if (scores.length === 0 || providers.length === 0) {
+    return {
+      isError: true,
+      text: JSON.stringify({
+        error: "No LLM providers available. Set at least one API key in .env.",
+        not_checked: [{ what: "route_llm", reason: "No provider API keys configured" }],
+      }),
+    };
+  }
+
+  const winner = scores[0]!;
+
+  // Find the winning provider instance
+  const winningProvider = providers.find((p: Provider) => p.name === winner.provider);
+  if (!winningProvider) {
+    return {
+      isError: true,
+      text: JSON.stringify({
+        error: "No LLM providers available. Set at least one API key in .env.",
+        not_checked: [{ what: "route_llm", reason: "No provider API keys configured" }],
+      }),
+    };
+  }
+
+  // Call the provider
+  let providerResponse: Awaited<ReturnType<typeof winningProvider.call>>;
+  try {
+    providerResponse = await winningProvider.call({
+      model: winner.model,
+      prompt,
+      maxTokens: max_tokens,
+      temperature: 0.3,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    log(`[beemo:route_llm] provider call failed: ${msg}`);
+    return { isError: true, text: `Provider call failed: ${msg}` };
+  }
+
+  // Record usage
+  const meta = winningProvider.models().find((m: ProviderModel) => m.id === winner.model);
+  quota = recordUsage(quota, winner.provider, winner.model, providerResponse.tokensUsed, meta && modelTier(meta));
+  try {
+    mkdirSync(path.dirname(quotaPath), { recursive: true });
+    saveQuota(quotaPath, quota);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    log(`[beemo:route_llm] quota save failed: ${msg}`);
+  }
+
+  const decision: RoutingDecision = {
+    taskType: classification.taskType,
+    classification,
+    selectedProvider: winner.provider,
+    selectedModel: winner.model,
+    reason: `Selected ${winner.model} (${winner.provider}): score ${winner.finalScore.toFixed(3)}, budget=${budget}`,
+    fallbackProvider: scores[1]?.provider,
+    fallbackModel: scores[1]?.model,
+    budgetMode: budget,
+  };
+
+  return {
+    text: JSON.stringify({
+      response: providerResponse.text,
+      model_used: providerResponse.model,
+      provider: providerResponse.provider,
+      tokens_used: providerResponse.tokensUsed,
+      routing_decision: decision,
+    }),
+  };
+}
+
+export function handleGetQuotaStatus(): { text: string } {
+  const quotaRead = readQuotaChecked(getQuotaPath());
+  const quota = quotaRead.ok ? quotaRead.store : { entries: [] };
+
   const allProviders = [
     new AnthropicProvider(),
     new OpenAIProvider(),
@@ -251,107 +349,96 @@ export function handleGetQuotaStatus(_input: Record<string, never>): { text: str
     new MistralProvider(),
   ];
 
-  const available: Array<{
-    name: string;
-    available: boolean;
-    models: Array<{ id: string; quota_used_tokens: number; free: boolean }>;
-  }> = [];
-  const not_checked: Array<{ what: string; reason: string }> = [];
-
-  for (const provider of allProviders) {
-    if (!provider.isAvailable()) {
-      not_checked.push({
-        what: provider.name,
-        reason: 'API key not set — provider skipped.',
-      });
-      continue;
-    }
-    available.push({
-      name: provider.name,
-      available: true,
-      models: provider.models().map((m) => ({
-        id: m.id,
-        // quota_used_tokens would need a quota store; we return 0 here (not loaded) unless quotaPath is provided
-        quota_used_tokens: 0,
-        free: m.free,
-      })),
+  const providerSummaries = allProviders.map((provider) => {
+    const models = provider.models().map((model: ProviderModel) => {
+      const entry = quota.entries.find(
+        (e) => e.provider === provider.name && e.model === model.id,
+      );
+      const tokensUsed = entry?.tokensUsed ?? 0;
+      const estimated_remaining = !quotaRead.ok
+        ? "unknown (quota file unreadable)"
+        : model.free
+        ? `~${Math.max(0, 100000 - tokensUsed).toLocaleString()} tokens`
+        : "unknown (paid tier)";
+      return { name: model.id, tokens_used: tokensUsed, estimated_remaining };
     });
-  }
+    return { name: provider.name, available: provider.isAvailable(), models };
+  });
 
-  const quotaRead = readQuotaChecked(defaultQuotaPath());
-  if (!quotaRead.ok) not_checked.push({ what: 'token_metrics', reason: quotaRead.error });
-  const token_metrics = quotaRead.ok ? summarizeTokenUsage(quotaRead.store) : null;
-  const output = { providers: available, not_checked, token_metrics };
-  return { text: JSON.stringify(output, null, 2) };
+  return {
+    text: JSON.stringify({
+      providers: providerSummaries,
+      not_checked: [
+        {
+          what: "quota",
+          reason: "Quota is estimated from local token tracking, not live provider API",
+        },
+        ...(quotaRead.ok ? [] : [{ what: "token_metrics", reason: quotaRead.error }]),
+      ],
+      token_metrics: quotaRead.ok ? summarizeTokenUsage(quotaRead.store) : null,
+    }),
+  };
 }
 
-// ── list_routing_rules ───────────────────────────────────────────────────────
+const ROUTING_RULES = [
+  {
+    task_type: "code_review",
+    primary_model: "claude-sonnet-4-5",
+    primary_provider: "anthropic",
+    fallback_model: "llama-3.1-70b",
+    fallback_provider: "groq",
+    reason: "Best code reasoning",
+  },
+  {
+    task_type: "code_edit",
+    primary_model: "claude-sonnet-4-5",
+    primary_provider: "anthropic",
+    fallback_model: "gemini-1.5-flash",
+    fallback_provider: "google",
+    reason: "Fast edits",
+  },
+  {
+    task_type: "summarize",
+    primary_model: "gemini-1.5-flash",
+    primary_provider: "google",
+    fallback_model: "gemini-1.5-flash",
+    fallback_provider: "google",
+    reason: "Cheap + fast",
+  },
+  {
+    task_type: "reasoning",
+    primary_model: "o1-mini",
+    primary_provider: "openai",
+    fallback_model: "claude-sonnet-4-5",
+    fallback_provider: "anthropic",
+    reason: "Chain of thought",
+  },
+  {
+    task_type: "fast_scan",
+    primary_model: "gemini-1.5-flash",
+    primary_provider: "google",
+    fallback_model: "llama-3.1-8b",
+    fallback_provider: "groq",
+    reason: "Speed priority",
+  },
+  {
+    task_type: "embeddings",
+    primary_model: "text-embedding-3-small",
+    primary_provider: "openai",
+    fallback_model: "gemini-1.5-flash",
+    fallback_provider: "google",
+    reason: "Vector search",
+  },
+  {
+    task_type: "auto",
+    primary_model: "(router decides)",
+    primary_provider: "(router decides)",
+    fallback_model: "(router decides)",
+    fallback_provider: "(router decides)",
+    reason: "Score all factors",
+  },
+] as const;
 
-export function handleListRoutingRules(_input: Record<string, never>): { text: string } {
-  const rules: Array<{
-    task_type: string;
-    primary_model: string;
-    primary_provider: string;
-    fallback_model: string;
-    fallback_provider: string;
-    reason: string;
-  }> = [
-    {
-      task_type: 'code_review',
-      primary_model: 'claude-sonnet-4-5',
-      primary_provider: 'anthropic',
-      fallback_model: 'llama-3.1-70b',
-      fallback_provider: 'groq',
-      reason: 'Best code reasoning; Llama 70B as free fallback.',
-    },
-    {
-      task_type: 'code_edit',
-      primary_model: 'claude-sonnet-4-5',
-      primary_provider: 'anthropic',
-      fallback_model: 'gemini-1.5-flash',
-      fallback_provider: 'google',
-      reason: 'Fast edits; Gemini Flash as free fallback.',
-    },
-    {
-      task_type: 'summarize',
-      primary_model: 'gemini-1.5-flash',
-      primary_provider: 'google',
-      fallback_model: 'gemini-1.5-flash',
-      fallback_provider: 'google',
-      reason: 'Cheap and fast; free tier covers most summarization.',
-    },
-    {
-      task_type: 'reasoning',
-      primary_model: 'o1-mini',
-      primary_provider: 'openai',
-      fallback_model: 'claude-sonnet-4-5',
-      fallback_provider: 'anthropic',
-      reason: 'Chain-of-thought; Claude Sonnet as fallback.',
-    },
-    {
-      task_type: 'fast_scan',
-      primary_model: 'gemini-1.5-flash',
-      primary_provider: 'google',
-      fallback_model: 'llama-3.1-8b',
-      fallback_provider: 'groq',
-      reason: 'Speed priority; Llama 8B on Groq as free fallback.',
-    },
-    {
-      task_type: 'embeddings',
-      primary_model: 'text-embedding-3-small',
-      primary_provider: 'openai',
-      fallback_model: 'text-embedding-004',
-      fallback_provider: 'google',
-      reason: 'Vector search; Gemini text-embedding as fallback.',
-    },
-    {
-      task_type: 'auto',
-      primary_model: '(scorer decides)',
-      primary_provider: '(scorer decides)',
-      fallback_model: '(scorer decides)',
-      fallback_provider: '(scorer decides)',
-      reason: 'Router scores all available models and picks the highest score.',
-    },
-  ];
-  return { text: JSON.stringify({ rules }, null, 2) };
+export function handleListRoutingRules(): { text: string } {
+  return { text: JSON.stringify({ rules: ROUTING_RULES }) };
 }
