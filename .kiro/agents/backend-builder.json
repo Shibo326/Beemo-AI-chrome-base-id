@@ -1,17 +1,6 @@
 {
   "name": "backend-builder",
   "description": "Builds the Beemo Crew backend: schemas, core runner, MCP server, scanner wiring, custom rules, test set, scripts. Works from specs in docs/specs/.",
-  "autoActivationSettings": {
-    "enabled": true,
-    "activationMode": "fileMatch",
-    "fileMatchPattern": [
-      "packages/**/*.ts",
-      "packages/**/*.js",
-      "rules/**/*.yaml",
-      "testset/**/*.js",
-      "scripts/**/*.ts"
-    ]
-  },
   "tools": ["read_file", "write_file", "list_directory", "search_files", "execute_command"],
   "welcomeMessage": "Backend Builder online. Hand me a step spec or tell me which Phase 1 / Phase 2 step to build.",
   "resources": [

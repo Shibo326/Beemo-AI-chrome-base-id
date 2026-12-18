@@ -4,7 +4,8 @@
     "rootDir": ".",
     "outDir": "out",
     "types": ["node"],
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "incremental": false
   },
   "include": ["."],
   "exclude": ["dist", "out", "node_modules"]
