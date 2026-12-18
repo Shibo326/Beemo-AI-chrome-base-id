@@ -1,5 +1,5 @@
-﻿import { describe, it, expect, afterEach } from 'vitest';
-import { mkdirSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { describe, it, expect, afterEach } from 'vitest';
+import { mkdirSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
@@ -9,6 +9,8 @@ import {
   getQuotaUsedPct,
   modelTier,
   summarizeTokenUsage,
+  readQuotaChecked,
+  defaultQuotaPath,
 } from '../src/quota.js';
 
 // ---------------------------------------------------------------------------
@@ -147,3 +149,35 @@ describe('token metrics', () => {
   });
 });
 
+describe('readQuotaChecked', () => {
+  it('returns an empty store when the file is absent', () => {
+    const dir = useTmpDir();
+    expect(readQuotaChecked(join(dir, 'quota.json'))).toEqual({ ok: true, store: { entries: [] } });
+  });
+
+  it('reports an error for corrupt JSON instead of throwing', () => {
+    const dir = useTmpDir();
+    const p = join(dir, 'quota.json');
+    writeFileSync(p, '{nope');
+    expect(readQuotaChecked(p).ok).toBe(false);
+  });
+
+  it('reports an error for a schema-invalid file', () => {
+    const dir = useTmpDir();
+    const p = join(dir, 'quota.json');
+    writeFileSync(p, JSON.stringify({ entries: [{ provider: 1 }] }));
+    expect(readQuotaChecked(p).ok).toBe(false);
+  });
+});
+
+describe('defaultQuotaPath', () => {
+  afterEach(() => {
+    delete process.env['CREW_QUOTA_PATH'];
+  });
+
+  it('honors CREW_QUOTA_PATH and falls back to .crew/quota.json', () => {
+    expect(defaultQuotaPath()).toBe('.crew/quota.json');
+    process.env['CREW_QUOTA_PATH'] = '/tmp/q.json';
+    expect(defaultQuotaPath()).toBe('/tmp/q.json');
+  });
+});

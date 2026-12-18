@@ -2,7 +2,7 @@ import { classifyPrompt } from './classifier.js';
 import { getAvailableProviders } from './providers/index.js';
 import type { Provider } from './providers/types.js';
 import { scoreModels } from './scorer.js';
-import { loadQuota, modelTier, recordUsage, saveQuota } from './quota.js';
+import { defaultQuotaPath, loadQuota, modelTier, recordUsage, saveQuota } from './quota.js';
 import type { TaskType, RoutingDecision } from './types.js';
 
 export interface RouteLLMOptions {
@@ -30,7 +30,7 @@ function resolveBudget(opt: 'free' | 'pro' | 'auto' | undefined): 'free' | 'pro'
 }
 
 export async function routeLLM(options: RouteLLMOptions): Promise<RouteLLMResult> {
-  const quotaPath = options.quotaPath ?? '.crew/quota.json';
+  const quotaPath = options.quotaPath ?? defaultQuotaPath();
   const budget = resolveBudget(options.budget);
 
   // Step 1: classify if no taskType given

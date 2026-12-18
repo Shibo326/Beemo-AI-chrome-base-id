@@ -38,6 +38,32 @@ export function loadQuota(quotaPath: string): QuotaStore {
   return parsed.data;
 }
 
+/** Quota file path: CREW_QUOTA_PATH when set, else `.crew/quota.json`. Used by both the router (writer) and get_quota_status (reader). */
+export function defaultQuotaPath(): string {
+  return process.env['CREW_QUOTA_PATH'] ?? '.crew/quota.json';
+}
+
+export type QuotaReadResult = { ok: true; store: QuotaStore } | { ok: false; error: string };
+
+/** Like loadQuota, but never throws and reports unreadable or invalid files instead of returning an empty store. An absent file is an empty store. */
+export function readQuotaChecked(quotaPath: string): QuotaReadResult {
+  let raw: string;
+  try {
+    raw = readFileSync(quotaPath, 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { ok: true, store: { entries: [] } };
+    return { ok: false, error: 'quota file could not be read' };
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: 'quota file is not valid JSON' };
+  }
+  const parsed = QuotaStoreSchema.safeParse(json);
+  if (!parsed.success) return { ok: false, error: 'quota file does not match the expected schema' };
+  return { ok: true, store: parsed.data };
+}
 /** Atomically write `store` to `quotaPath` (write tmp → rename). */
 export function saveQuota(quotaPath: string, store: QuotaStore): void {
   const tmpPath = quotaPath.replace(/\.json$/, '.tmp.json');

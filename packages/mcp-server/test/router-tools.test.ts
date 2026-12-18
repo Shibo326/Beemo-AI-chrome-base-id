@@ -342,4 +342,25 @@ describe('get_quota_status token metrics', () => {
       delete process.env["CREW_QUOTA_PATH"];
     }
   });
-});
+
+  it.each([
+    ["corrupt JSON", "{not json"],
+    ["schema-invalid", JSON.stringify({ entries: [{ provider: 1 }] })],
+  ])('reports not_checked and no metrics for a %s quota file', async (_name, content) => {
+    const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+    const dir = mkdtempSync(join(tmpdir(), "beemo-badquota-"));
+    const p = join(dir, "quota.json");
+    writeFileSync(p, content);
+    process.env["CREW_QUOTA_PATH"] = p;
+    try {
+      const parsed = parseText(handleGetQuotaStatus({} as Record<string, never>)) as {
+        token_metrics: unknown;
+        not_checked: Array<{ what: string; reason: string }>;
+      };
+      expect(parsed.token_metrics).toBeNull();
+      expect(parsed.not_checked.some((n) => n.what === "token_metrics")).toBe(true);
+    } finally {
+      delete process.env["CREW_QUOTA_PATH"];
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });});
