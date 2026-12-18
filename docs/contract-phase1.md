@@ -100,3 +100,5 @@ Gate to Phase 2: B10 caught real issues, metrics recorded, no secret leaked in a
 ## 11. Process rules (both agents)
 
 Restate before coding; one step at a time with real output shown; VERIFY means official docs win, record in decisions.md; never touch real secrets; pin exact dependency versions and get approval before adding (nothing published <14 days); no network beyond package installs; no telemetry; stay in your own folders; one step = one branch; decisions.md is append-only; when unsure, ask.
+
+> Amendment note 2026-12-07: Kiro is no longer the main basis. The crew-tools MCP server is the integration point for any MCP client (Claude Code, Codex, Gemini CLI, Kiro, Cursor). Kiro-specific wording above describes the Kiro wrapper only. See docs/decisions.md.
