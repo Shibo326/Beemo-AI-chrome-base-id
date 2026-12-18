@@ -2,7 +2,7 @@ import { classifyPrompt } from './classifier.js';
 import { getAvailableProviders } from './providers/index.js';
 import type { Provider } from './providers/types.js';
 import { scoreModels } from './scorer.js';
-import { loadQuota, recordUsage, saveQuota } from './quota.js';
+import { loadQuota, modelTier, recordUsage, saveQuota } from './quota.js';
 import type { TaskType, RoutingDecision } from './types.js';
 
 export interface RouteLLMOptions {
@@ -83,7 +83,8 @@ export async function routeLLM(options: RouteLLMOptions): Promise<RouteLLMResult
       });
 
       // Step 6: record usage
-      const updatedQuota = recordUsage(quota, candidate.provider, candidate.model, response.tokensUsed);
+      const meta = provider.models().find((m) => m.id === candidate.model);
+      const updatedQuota = recordUsage(quota, candidate.provider, candidate.model, response.tokensUsed, meta && modelTier(meta));
       saveQuota(quotaPath, updatedQuota);
 
       return {

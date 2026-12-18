@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+﻿import { describe, it, expect, afterEach } from 'vitest';
 import { mkdirSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -7,6 +7,8 @@ import {
   saveQuota,
   recordUsage,
   getQuotaUsedPct,
+  modelTier,
+  summarizeTokenUsage,
 } from '../src/quota.js';
 
 // ---------------------------------------------------------------------------
@@ -118,3 +120,30 @@ describe('quota', () => {
     }
   });
 });
+
+describe('token metrics', () => {
+  it('modelTier labels free and low-cost models cheap, others pro', () => {
+    const base = { id: 'm', contextWindow: 1, costPer1kOutputTokens: 0, qualityScore: 1, speedScore: 1, supportedTaskTypes: [] };
+    expect(modelTier({ ...base, costPer1kInputTokens: 0.015, free: false })).toBe('pro');
+    expect(modelTier({ ...base, costPer1kInputTokens: 0.0008, free: false })).toBe('cheap');
+    expect(modelTier({ ...base, costPer1kInputTokens: 0.5, free: true })).toBe('cheap');
+  });
+
+  it('summarizeTokenUsage totals measured tokens by tier and reports unclassified separately', () => {
+    let s = recordUsage({ entries: [] }, 'groq', 'llama', 700, 'cheap');
+    s = recordUsage(s, 'anthropic', 'haiku', 300, 'cheap');
+    s = recordUsage(s, 'anthropic', 'sonnet', 400, 'pro');
+    s = recordUsage(s, 'openai', 'old', 50);
+    const m = summarizeTokenUsage(s);
+    expect(m.cheap_tokens).toBe(1000);
+    expect(m.pro_tokens).toBe(400);
+    expect(m.unclassified_tokens).toBe(50);
+    expect(m.estimated_tokens_saved).toBe(1000);
+    expect(m.estimate_basis).toMatch(/provider-reported/);
+  });
+
+  it('summarizeTokenUsage reports zero for an empty store', () => {
+    expect(summarizeTokenUsage({ entries: [] }).estimated_tokens_saved).toBe(0);
+  });
+});
+

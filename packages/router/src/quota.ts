@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { z } from 'zod';
+import type { ProviderModel } from './providers/types.js';
 
 // ---------------------------------------------------------------------------
 // Schemas — Zod strict at every boundary
@@ -10,7 +11,9 @@ export const QuotaEntrySchema = z.object({
   model: z.string(),
   tokensUsed: z.number().int().nonnegative(),
   lastUpdated: z.string(),
+  tier: z.enum(['cheap', 'pro']).optional(),
 }).strict();
+export type ModelTier = 'cheap' | 'pro';
 export type QuotaEntry = z.infer<typeof QuotaEntrySchema>;
 
 export const QuotaStoreSchema = z.object({
@@ -53,6 +56,7 @@ export function recordUsage(
   provider: string,
   model: string,
   tokens: number,
+  tier?: ModelTier,
 ): QuotaStore {
   const now = new Date().toISOString();
   const idx = store.entries.findIndex(
@@ -61,12 +65,13 @@ export function recordUsage(
 
   const entries = [...store.entries];
   if (idx === -1) {
-    entries.push({ provider, model, tokensUsed: tokens, lastUpdated: now });
+    entries.push({ provider, model, tokensUsed: tokens, lastUpdated: now, ...(tier && { tier }) });
   } else {
     entries[idx] = {
       ...entries[idx]!,
       tokensUsed: entries[idx]!.tokensUsed + tokens,
       lastUpdated: now,
+      ...(tier && { tier }),
     };
   }
   return { entries };
@@ -87,4 +92,42 @@ export function getQuotaUsedPct(
   );
   if (!entry) return 0;
   return Math.min(entry.tokensUsed / freeTierLimit, 1);
+}
+
+// ---------------------------------------------------------------------------
+// Token metrics
+// ---------------------------------------------------------------------------
+
+/** Models that are free or cost at most this much per 1k input tokens count as cheap. */
+const CHEAP_INPUT_COST_PER_1K = 0.001;
+
+export function modelTier(model: ProviderModel): ModelTier {
+  return model.free || model.costPer1kInputTokens <= CHEAP_INPUT_COST_PER_1K ? 'cheap' : 'pro';
+}
+
+export interface TokenMetrics {
+  cheap_tokens: number;
+  pro_tokens: number;
+  unclassified_tokens: number;
+  estimated_tokens_saved: number;
+  estimate_basis: string;
+}
+
+/**
+ * Sum provider-reported token counts by tier. The saved figure is an estimate:
+ * it assumes every token handled by a cheap model would otherwise have been
+ * spent on a pro model. Entries recorded without a tier are not counted as saved.
+ */
+export function summarizeTokenUsage(store: QuotaStore): TokenMetrics {
+  const sum = (tier: ModelTier | undefined): number =>
+    store.entries.filter((e) => e.tier === tier).reduce((n, e) => n + e.tokensUsed, 0);
+  const cheap = sum('cheap');
+  return {
+    cheap_tokens: cheap,
+    pro_tokens: sum('pro'),
+    unclassified_tokens: sum(undefined),
+    estimated_tokens_saved: cheap,
+    estimate_basis:
+      'Estimate: provider-reported tokens served by cheap models, assuming a pro model would have handled the same work. Not a measured counterfactual.',
+  };
 }

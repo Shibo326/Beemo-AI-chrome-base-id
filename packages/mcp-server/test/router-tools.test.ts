@@ -7,6 +7,8 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import type { RouteLLMResult } from "@beemo/router";
 import type { Provider, ProviderModel } from "@beemo/router";
 
@@ -297,6 +299,47 @@ describe("list_routing_rules handler", () => {
       expect(rule.fallback_model).toBeTruthy();
       expect(rule.fallback_provider).toBeTruthy();
       expect(rule.reason).toBeTruthy();
+    }
+  });
+});
+
+describe('get_quota_status token metrics', () => {
+  it('reports cheap/pro tokens and estimated saved from the quota file', async () => {
+    const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(join(tmpdir(), "beemo-tokens-"));
+    const p = join(dir, "quota.json");
+    const now = new Date().toISOString();
+    writeFileSync(p, JSON.stringify({ entries: [
+      { provider: "groq", model: "a", tokensUsed: 900, lastUpdated: now, tier: "cheap" },
+      { provider: "anthropic", model: "b", tokensUsed: 100, lastUpdated: now, tier: "pro" },
+    ] }));
+    process.env["CREW_QUOTA_PATH"] = p;
+    try {
+      const parsed = parseText(handleGetQuotaStatus({} as Record<string, never>)) as {
+        token_metrics: { cheap_tokens: number; pro_tokens: number; estimated_tokens_saved: number; estimate_basis: string };
+      };
+      expect(parsed.token_metrics.cheap_tokens).toBe(900);
+      expect(parsed.token_metrics.pro_tokens).toBe(100);
+      expect(parsed.token_metrics.estimated_tokens_saved).toBe(900);
+      expect(parsed.token_metrics.estimate_basis).toMatch(/estimate/i);
+    } finally {
+      delete process.env["CREW_QUOTA_PATH"];
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports zeros when no quota file exists', () => {
+    process.env["CREW_QUOTA_PATH"] = join(tmpdir(), "beemo-missing-quota", "quota.json");
+    try {
+      const parsed = parseText(handleGetQuotaStatus({} as Record<string, never>)) as {
+        token_metrics: { cheap_tokens: number; estimated_tokens_saved: number };
+      };
+      expect(parsed.token_metrics.cheap_tokens).toBe(0);
+      expect(parsed.token_metrics.estimated_tokens_saved).toBe(0);
+    } finally {
+      delete process.env["CREW_QUOTA_PATH"];
     }
   });
 });
