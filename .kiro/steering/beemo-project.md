@@ -4,7 +4,7 @@ inclusion: always
 
 # Beemo Crew Project Steering
 
-Beemo Crew is a Kiro plugin: a crew of read-only security and quality sub-agents for AI-orchestrated development. Name confirmed 2026-12-05 (GitHub repo/user/npm clear; domain and IPOPHL trademark check pending).
+Beemo Crew is an AI-agent-agnostic crew of read-only security and quality sub-agents for AI-orchestrated development. Kiro is NOT the main basis (owner decision 2026-12-07). The MCP server (`crew-tools`) is the single integration point; supported clients are Claude Code CLI, Codex CLI, Gemini CLI, Kiro, Cursor, and any other MCP client. Audience: AI engineers, AI devs, AI/ML developers building enterprise-grade projects. Two value props: (1) enterprise-grade security and quality checks; (2) lower token usage on pro-model prompts by delegating scan/classify/summarize work to cheaper sub-agents via the Phase 2 LLM router (`packages/router`; tools `route_llm`, `get_quota_status`, `list_routing_rules`). AI/ML-specific agents are deferred until B10 dogfood. Name confirmed 2026-12-05 (GitHub repo/user/npm clear; domain and IPOPHL trademark check pending).
 
 Authoritative docs, in order of authority:
 1. `docs/contract-phase1.md` — the binding Phase 1 contract (schemas, layout, safety layer, MCP server, agents, test set, build steps B1-B11).

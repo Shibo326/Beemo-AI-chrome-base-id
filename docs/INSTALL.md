@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - **Node.js 20+** — check with `node --version`
-- **Kiro IDE** — the agents are Kiro custom agents; they will not work in other editors without an MCP-compatible setup
+- **Any MCP client** — Claude Code CLI, Codex CLI, Gemini CLI, Kiro, Cursor, or another tool with MCP support. The MCP server is the single integration point; the `.kiro/agents/` definitions are the Kiro-specific wrapper
 
 ---
 
@@ -45,9 +45,9 @@ cp .env.example .env
 
 The `.env` file is not committed. In Phase 1 no API keys are needed. Phase 2 will add provider keys here (OpenAI, Anthropic, Google, Groq, Mistral) — the `.env.example` will document each one when that step ships.
 
-### 5. Register the MCP server in Kiro
+### 5. Register the MCP server in your agent tool
 
-Create or update `.kiro/settings/mcp.json` in your workspace:
+Add the `crew-tools` server to your client's MCP config. Kiro example (`.kiro/settings/mcp.json`); other clients use the same command, args, and env in their own config format:
 
 ```json
 {
@@ -65,13 +65,13 @@ Create or update `.kiro/settings/mcp.json` in your workspace:
 }
 ```
 
-### 6. Open Kiro and activate the `@super-bot` agent
+### 6. Start your agent (Kiro: activate `@super-bot`)
 
-In Kiro, open the agent panel and select `super-bot` (or any of the three crew agents: `super-bot`, `security`, `api`). The agents are defined in `.kiro/agents/`.
+In any other MCP client, skip to step 7 and ask the agent to use the `crew-tools` tools. In Kiro, open the agent panel and select `super-bot` (or any of the three crew agents: `super-bot`, `security`, `api`). The agents are defined in `.kiro/agents/`.
 
 ### 7. Run your first scan
 
-In the Kiro chat, talk to `@super-bot`:
+In your agent's chat (Kiro: `@super-bot`):
 
 ```
 scan this project

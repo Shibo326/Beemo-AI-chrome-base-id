@@ -2,7 +2,12 @@
 
 `.kiro/agents/` in this repository is a developer workspace. Users install the product crew from `plugin/`, which ships only the three read-only product agents.
 
-Beemo Crew is a Kiro plugin that watches your project while you build with AI. It runs deterministic scanners (Gitleaks, Opengrep, npm audit), then routes findings through AI sub-agents that explain and prioritize them in plain language. The crew never edits your files, never sends data off your machine, and reports honestly: if a check could not run it says so, and an empty list never means "clear".
+Beemo Crew is an AI-agent-agnostic crew. One MCP server (`crew-tools`) is the single integration point, so it works with any MCP client: Claude Code CLI, Codex CLI, Gemini CLI, Kiro, Cursor, and others. It is built for AI engineers, AI devs, and AI/ML developers building enterprise-grade projects, with two goals:
+
+1. Enterprise-grade security and quality checks on AI-built code.
+2. Lower token usage on pro-model prompts: scan, classify, and summarize work is delegated to cheaper sub-agents through the Phase 2 LLM router (`packages/router`; tools `route_llm`, `get_quota_status`, `list_routing_rules`).
+
+It runs deterministic scanners (Gitleaks, Opengrep, npm audit), then routes findings through AI sub-agents that explain and prioritize them in plain language. The crew never edits your files, never sends data off your machine, and reports honestly: if a check could not run it says so, and an empty list never means "clear".
 
 **Core principles**
 
@@ -33,7 +38,7 @@ cp .env.example .env
 npx tsx packages/mcp-server/src/index.ts
 ```
 
-Then open Kiro, activate `@super-bot`, and say **"scan this project"**.
+Then register the `crew-tools` MCP server in your agent tool (see `docs/INSTALL.md`) and ask it to **"scan this project"**. In Kiro you can activate `@super-bot` for the same flow.
 
 ---
 

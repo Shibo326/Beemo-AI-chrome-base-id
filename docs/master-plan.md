@@ -4,7 +4,9 @@ Consolidated from the full planning conversation, the Phase 1 contract, and the 
 
 ## 1. Vision
 
-A crew of AI sub-agents that plugs into the developer's IDE (Kiro first) and covers the blind spots of vibe-coded, AI-orchestrated development: exposed secrets/env, missing auth on routes, missing rate limits, risky dependencies, and eventually scalability and architecture. The crew is a **live guardian** that watches while the user orchestrates, not an after-the-fact scanner.
+A crew of AI sub-agents that plugs into any AI IDE or terminal agent CLI through one MCP server (Claude Code, Codex, Gemini CLI, Kiro, Cursor, and other MCP clients; Kiro is one supported client, not the basis) and covers the blind spots of vibe-coded, AI-orchestrated development: exposed secrets/env, missing auth on routes, missing rate limits, risky dependencies, and eventually scalability and architecture. The crew is a **live guardian** that watches while the user orchestrates, not an after-the-fact scanner.
+
+Audience: AI engineers, AI devs, and AI/ML developers building enterprise-grade projects. Two core value props: (1) enterprise-grade security and quality checks; (2) lower token usage on pro-model prompts, by delegating scan/classify/summarize work to cheaper sub-agents via the Phase 2 LLM router (`packages/router`; `route_llm`, `get_quota_status`, `list_routing_rules`). Pivot recorded 2026-12-07 in `docs/decisions.md`.
 
 One-line pitch: a live, visible, enterprise-readiness crew that watches your system while you build it — verified, not guaranteed.
 

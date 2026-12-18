@@ -4,11 +4,11 @@
 
 ## What this branch built
 
-The MCP server that exposes Beemo Crew's tools to Kiro, plus the first two crew agents.
+The MCP server that exposes Beemo Crew's tools to any MCP client (Claude Code, Codex, Gemini CLI, Kiro, Cursor, and others), plus the first two crew agents.
 
 ### MCP server
-- Registered Beemo Crew as an MCP server in `.kiro/settings/mcp.json`
-- Exposes scanner tools so Kiro agents can invoke them
+- Registered Beemo Crew as an MCP server (Kiro example: `.kiro/settings/mcp.json`; other clients use their own MCP config)
+- Exposes scanner tools so any MCP-capable agent can invoke them
 
 ### Security agent
 - Reads project files, runs the scanner layer, reports findings with evidence
