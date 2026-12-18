@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "crew-tools": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/index.js"],
+      "env": {
+        "CREW_ROOT": "${CREW_ROOT:-.}",
+        "GITLEAKS_BIN": "${GITLEAKS_BIN:-}",
+        "OPENGREP_BIN": "${OPENGREP_BIN:-}"
+      }
+    }
+  }
+}
