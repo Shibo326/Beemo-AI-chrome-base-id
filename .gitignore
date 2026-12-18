@@ -29,3 +29,15 @@ apps/web/.f5-verify-profile/
 *.png
 *.pma
 Breadcrumbs
+
+# graphify installs (per-machine)
+.agents/skills/
+.kiro/skills/
+.grok/
+.codex/
+# graphify-out: commit graph.json + GRAPH_REPORT.md only
+graphify-out/cache/
+graphify-out/graph.html
+graphify-out/manifest.json
+graphify-out/cost.json
+graphify-out/.graphify_*
