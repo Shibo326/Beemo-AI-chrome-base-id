@@ -1,17 +1,4 @@
-{
-  "hooks": {
-    "BeforeTool": [
-      {
-        "matcher": "read_file|list_directory",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "C:/Users/rhenm/.local/bin/graphify.EXE hook-guard gemini"
-          }
-        ]
-      }
-    ]
-  },
+﻿{
   "mcpServers": {
     "crew-tools": {
       "command": "node",

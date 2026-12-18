@@ -1,4 +1,4 @@
-# Build Playbook: Step by Step
+﻿# Build Playbook: Step by Step
 
 The full order of work, from the first day to the website. Each step has a done condition. Do not start the next step until the current one is done.
 
@@ -18,9 +18,9 @@ Every step runs the same loop: **Spec, Build, Verify, Review, Log.**
 
 **Prompt template for each builder task:** context (the spec), task, constraints (read-only unless the spec says otherwise, owned files only), output format (typed JSON for findings), and the checks to run before reporting back.
 
-**Roles:** you orchestrate and approve. The AI drafts specs, code, tests, and docs. Kiro builds inside the repo. The group reviews, helps build the test set, and gives feedback.
+**Roles:** you orchestrate and approve. The AI drafts specs, code, tests, and docs. An AI coding agent (Claude Code, Codex, Gemini CLI, Kiro or Cursor) builds inside the repo. The group reviews, helps build the test set, and gives feedback.
 
-**Kiro building blocks** (check current docs before relying on them, they change): custom agents live in `.kiro/agents/` as Markdown or JSON, steering in `.kiro/steering/`, hooks in `.kiro/hooks/`, skills in `.kiro/skills/`, and MCP servers in `.kiro/settings/mcp.json`. Hooks defined inside an agent file work in the CLI only, and the IDE ignores agents that contain them, so decide early whether the plugin targets the CLI, the IDE, or both.
+**Kiro building blocks** (one supported client among five; check current docs before relying on them, they change): custom agents live in `.kiro/agents/` as Markdown or JSON, steering in `.kiro/steering/`, hooks in `.kiro/hooks/`, skills in `.kiro/skills/`, and MCP servers in `.kiro/settings/mcp.json`. Hooks defined inside an agent file work in the CLI only, and the IDE ignores agents that contain them, so decide early whether the Kiro wrapper targets the CLI, the IDE, or both. This does not gate the MCP server, which every client shares.
 
 ## Step 0: Pre-Flight (Before Building)
 
@@ -28,7 +28,7 @@ Every step runs the same loop: **Spec, Build, Verify, Review, Log.**
 - Assign roles in the group: plugin owner, security and threat model owner, test set owner, demo and marketing owner. Decide who covers costs.
 - Install Attune AI and Kiro Crew, run both on a sample app, and write the feature matrix of what they cover and miss.
 - Check the licenses for Gitleaks, Opengrep, and the dependency audit tool, and fill the license table in the Fixes tab.
-- Decide the first target: Kiro CLI, Kiro IDE, or both.
+- Decide which Kiro wrapper to ship first (CLI, IDE, or both). Beemo Crew itself is agent-agnostic: one MCP server serves Claude Code, Codex, Gemini CLI, Kiro and Cursor (see decisions.md).
 - Do **not** open the AWS account yet. The free plan clock starts when the account opens.
 
 **Done when:** the name is chosen, roles are written down, the license table has no tool we plan to bundle marked as unchecked, and the feature matrix exists.
